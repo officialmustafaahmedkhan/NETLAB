@@ -6,18 +6,23 @@
 
 (() => {
   const WID = (() => {
-    let id = localStorage.getItem("netsim-wid");
-    if (!id) {
-      id = "w-" + Math.random().toString(36).slice(2, 10);
-      localStorage.setItem("netsim-wid", id);
+    // One workspace per browser tab/session. This avoids stale cross-session device IDs on serverless.
+    try {
+      let id = sessionStorage.getItem("netsim-wid");
+      if (!id) {
+        id = "w-" + Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem("netsim-wid", id);
+      }
+      return id;
+    } catch {
+      return "w-" + Math.random().toString(36).slice(2, 10);
     }
-    return id;
   })();
 
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
 
-  async function api(method, path, body) {
+  async function api(method, path, body, retried=false) {
     const res = await fetch("/api" + path, {
       method,
       headers: { "Content-Type": "application/json", "X-Workspace": WID },
@@ -26,6 +31,15 @@
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: res.statusText }));
       const detail = typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || err);
+      // On serverless cold start/state reset, selected device IDs may no longer exist.
+      // Re-sync topology once automatically for device-specific 404s.
+      if (!retried && res.status === 404 && /no such device/i.test(detail) && !path.startsWith("/devices/")) {
+        try { await fetchTopology(); renderAll(); } catch {}
+      }
+      if (!retried && res.status === 404 && /no such device/i.test(detail) && /^\/(devices|cli)\//.test(path)) {
+        try { await fetchTopology(); renderAll(); } catch {}
+        throw new Error("Workspace state was reset on server. Please reselect device (or rebuild topology if empty).");
+      }
       throw new Error(detail || "request failed");
     }
     return res.json();
