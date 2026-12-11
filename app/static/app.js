@@ -1192,6 +1192,19 @@
       ensurePrompt(name);
     } catch (e) {
       if (seq !== inspectorSeq) return;
+      const msg = String(e?.message || e || "");
+      if (msg.toLowerCase().includes("no such device")) {
+        // stale local UI selection after serverless workspace reset/cold start
+        try { await fetchTopology(); } catch {}
+        if (!deviceByName(name)) {
+          selected = null;
+          hwCache = null;
+          showInspectorEmpty();
+          renderAll();
+          toast("Workspace was reset on server. Select a device again.", "err");
+          return;
+        }
+      }
       console.warn("inspector", e);
     }
   }
@@ -1682,7 +1695,17 @@
       const res = await api("GET", `/cli/${encodeURIComponent(name)}/prompt`);
       prompts[name] = res.prompt;
       updatePromptUI(name);
-    } catch {
+    } catch (e) {
+      const msg = String(e?.message || e || "").toLowerCase();
+      if (msg.includes("no such device")) {
+        try { await fetchTopology(); } catch {}
+        if (selected === name && !deviceByName(name)) {
+          selected = null;
+          hwCache = null;
+          showInspectorEmpty();
+          renderAll();
+        }
+      }
       /* prompt falls back to hostname> */
     } finally {
       pendingPrompts.delete(name);
