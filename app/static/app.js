@@ -19,10 +19,70 @@
     }
   })();
 
+  const AUTOSAVE_KEY = "netsim-autosave:" + WID;
+
+  function readAutosave() {
+    try {
+      const raw = localStorage.getItem(AUTOSAVE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.spec && Array.isArray(parsed.spec.devices)) return parsed;
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  function writeAutosave(spec, { allowEmpty = false } = {}) {
+    try {
+      if (!spec || !Array.isArray(spec.devices)) return;
+      const isEmpty = spec.devices.length === 0;
+      if (isEmpty && !allowEmpty) {
+        const existing = readAutosave();
+        if (existing?.spec?.devices?.length) return; // don't clobber a real autosave with empty server state
+      }
+      if (isEmpty && allowEmpty) {
+        snapshotSpec({allowEmpty:true}).catch(()=>{ localStorage.removeItem(AUTOSAVE_KEY); });
+        return;
+      }
+      localStorage.setItem(AUTOSAVE_KEY, JSON.stringify({ savedAt: Date.now(), spec }));
+    } catch {}
+  }
+
+  async function snapshotSpec(opts = {}) {
+    try {
+      const spec = await api("GET", "/lab/export", undefined, false, true);
+      if (spec && Array.isArray(spec.devices)) {
+        writeAutosave(spec, opts);
+        return spec;
+      }
+    } catch {}
+    return null;
+  }
+
+  async function restoreAutosaveIfNeeded(serverTopo) {
+    const serverEmpty = !serverTopo || !Array.isArray(serverTopo.devices) || serverTopo.devices.length === 0;
+    const localEmpty = !topo || !Array.isArray(topo.devices) || topo.devices.length === 0;
+    if (!serverEmpty) return false;
+    const snap = readAutosave();
+    if (!snap || !snap.spec || !Array.isArray(snap.spec.devices) || snap.spec.devices.length === 0) return false;
+    // Don't restore if we intentionally have an empty local topology and no prior devices.
+    // (localEmpty means either first load or intentionally cleared; autosave only exists when saved.)
+    try {
+      const res = await api("POST", "/lab/apply", { spec: snap.spec }, false, true);
+      topo = res.topology || topo;
+      ensurePositions();
+      return true;
+    } catch (e) {
+      console.warn("autosave restore failed", e);
+      return false;
+    }
+  }
+
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
 
-  async function api(method, path, body, retried=false) {
+  async function api(method, path, body, retried=false, silent=false) {
     const res = await fetch("/api" + path, {
       method,
       headers: { "Content-Type": "application/json", "X-Workspace": WID },
@@ -33,16 +93,32 @@
       const detail = typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || err);
       // On serverless cold start/state reset, selected device IDs may no longer exist.
       // Re-sync topology once automatically for device-specific 404s.
-      if (!retried && res.status === 404 && /no such device/i.test(detail) && !path.startsWith("/devices/")) {
+      if (!retried && res.status === 404 && /no such device/i.test(detail) && !silent) {
         try { await fetchTopology(); renderAll(); } catch {}
-      }
-      if (!retried && res.status === 404 && /no such device/i.test(detail) && /^\/(devices|cli)\//.test(path)) {
-        try { await fetchTopology(); renderAll(); } catch {}
-        throw new Error("Workspace state was reset on server. Please reselect device (or rebuild topology if empty).");
+        if (/^\/(devices|cli)\//.test(path)) {
+          // try one restore from local autosave if server lost state
+          const restored = await restoreAutosaveIfNeeded(topo).catch(() => false);
+          if (restored) {
+            renderAll();
+            toast("Recovered workspace after server restart. Please retry the action.", "ok");
+          }
+          throw new Error("Workspace state was reset on server. Please reselect device (or rebuild topology if empty).");
+        }
       }
       throw new Error(detail || "request failed");
     }
-    return res.json();
+    const data = await res.json();
+    // Auto-persist a local snapshot after mutating topology/config actions so Vercel restarts don't lose work.
+    try {
+      const m = (method || "GET").toUpperCase();
+      const mutating = m !== "GET" && m !== "HEAD";
+      const skip = path.startsWith("/capture/") || path.startsWith("/ping") || path.startsWith("/links/compatible") || path.startsWith("/tutor");
+      if (mutating && !skip) {
+        if (path === "/reset") snapshotSpec({ allowEmpty: true }).catch(() => {});
+        else snapshotSpec().catch(() => {});
+      }
+    } catch {}
+    return data;
   }
 
   function esc(s) {
@@ -217,9 +293,18 @@
   async function fetchTopology() {
     topo = await api("GET", "/topology");
     ensurePositions();
+    // Serverless instances can lose in-memory state. If server came back empty but we have
+    // a local autosave for this workspace tab, restore it automatically.
+    if ((!topo.devices || topo.devices.length === 0)) {
+      const restored = await restoreAutosaveIfNeeded(topo);
+      if (restored) {
+        // restoreAutosaveIfNeeded already set topo from apply response
+        ensurePositions();
+      }
+    }
   }
 
-  async function reloadTopology({ inspector = true, fit = false } = {}) {
+  async function reloadTopology({ inspector = true, fit = false, autosave = true } = {}) {
     await fetchTopology();
     hwCache = null;
     renderAll();
@@ -235,6 +320,7 @@
     } else {
       showInspectorEmpty();
     }
+    if (autosave) snapshotSpec().catch(() => {});
   }
 
   // ------------------------------------------------------------ rendering
@@ -3160,10 +3246,16 @@
     await Promise.all([loadCatalog(), loadCables()]);
     try {
       await fetchTopology();
+      // Vercel serverless instances can lose in-memory state; restore last local autosave if server is empty.
+      const restored = await restoreAutosaveIfNeeded(topo);
+      if (restored) {
+        toast("Recovered workspace after server restart.", "ok");
+      }
       renderAll();
       if (topo.devices.length) scheduleFit();
       else applyView();
       renderTopoList();
+      if (topo.devices.length) snapshotSpec().catch(() => {});
     } catch (e) {
       toast("Failed to load topology: " + e.message, "err");
       $("catalogList").innerHTML =
