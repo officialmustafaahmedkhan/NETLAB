@@ -1,0 +1,673 @@
+[
+  {
+    "id": "WIC-1T",
+    "name": "WIC-1T",
+    "family": "WIC",
+    "description": "1-Port Serial WIC",
+    "interfaces": [
+      {
+        "kind": "serial",
+        "name_template": "Serial0/{slot}/{index}",
+        "count": 1
+      }
+    ],
+    "supported_slot_kinds": [
+      "wic",
+      "hwic",
+      "nm-wic"
+    ],
+    "notes": "Representative; interface naming depends on slot."
+  },
+  {
+    "id": "WIC-2T",
+    "name": "WIC-2T",
+    "family": "WIC",
+    "description": "2-Port Serial WIC",
+    "interfaces": [
+      {
+        "kind": "serial",
+        "name_template": "Serial0/{slot}/{index}",
+        "count": 2
+      }
+    ],
+    "supported_slot_kinds": [
+      "wic",
+      "hwic",
+      "nm-wic"
+    ]
+  },
+  {
+    "id": "WIC-1AM",
+    "name": "WIC-1AM",
+    "family": "WIC",
+    "description": "1-Port Analog Modem WIC",
+    "interfaces": [
+      {
+        "kind": "analog",
+        "name_template": "voice-port0/{slot}/0",
+        "count": 1
+      }
+    ],
+    "supported_slot_kinds": [
+      "wic",
+      "hwic"
+    ],
+    "notes": "Analog modem not fully simulated."
+  },
+  {
+    "id": "WIC-2AM",
+    "name": "WIC-2AM",
+    "family": "WIC",
+    "description": "2-Port Analog Modem WIC",
+    "interfaces": [
+      {
+        "kind": "analog",
+        "name_template": "voice-port0/{slot}/{index}",
+        "count": 2
+      }
+    ],
+    "supported_slot_kinds": [
+      "wic",
+      "hwic"
+    ],
+    "notes": "Analog modem not fully simulated."
+  },
+  {
+    "id": "WIC-1ENET",
+    "name": "WIC-1ENET",
+    "family": "WIC",
+    "description": "1-Port Ethernet WIC",
+    "interfaces": [
+      {
+        "kind": "ethernet",
+        "name_template": "Ethernet0/{slot}/0",
+        "count": 1,
+        "speed_mbps": 10
+      }
+    ],
+    "supported_slot_kinds": [
+      "wic",
+      "hwic"
+    ]
+  },
+  {
+    "id": "HWIC-2T",
+    "name": "HWIC-2T",
+    "family": "HWIC",
+    "description": "2-Port Serial HWIC",
+    "interfaces": [
+      {
+        "kind": "serial",
+        "name_template": "Serial0/{slot}/{index}",
+        "count": 2
+      }
+    ],
+    "supported_slot_kinds": [
+      "hwic"
+    ]
+  },
+  {
+    "id": "HWIC-4ESW",
+    "name": "HWIC-4ESW",
+    "family": "HWIC",
+    "description": "4-Port Ethernet Switch HWIC",
+    "interfaces": [
+      {
+        "kind": "fastethernet",
+        "name_template": "FastEthernet0/{slot}/{index}",
+        "count": 4,
+        "speed_mbps": 100,
+        "switchport": true
+      }
+    ],
+    "supported_slot_kinds": [
+      "hwic"
+    ],
+    "notes": "Switchport module; modeled as switch interfaces."
+  },
+  {
+    "id": "HWIC-8A",
+    "name": "HWIC-8A",
+    "family": "HWIC",
+    "description": "8-Port Async HWIC",
+    "interfaces": [
+      {
+        "kind": "async",
+        "name_template": "Async0/{slot}/{index}",
+        "count": 8
+      }
+    ],
+    "supported_slot_kinds": [
+      "hwic"
+    ],
+    "notes": "Async ports not fully simulated."
+  },
+  {
+    "id": "HWIC-1GE-SFP",
+    "name": "HWIC-1GE-SFP",
+    "family": "HWIC",
+    "description": "1-Port Gigabit Ethernet SFP HWIC",
+    "interfaces": [
+      {
+        "kind": "gigabit",
+        "name_template": "GigabitEthernet0/{slot}/0",
+        "count": 1,
+        "speed_mbps": 1000,
+        "connector": "sfp"
+      }
+    ],
+    "supported_slot_kinds": [
+      "hwic",
+      "ehwic"
+    ]
+  },
+  {
+    "id": "HWIC-AP-AG-B",
+    "name": "HWIC-AP-AG-B",
+    "family": "HWIC",
+    "description": "Wireless AP HWIC",
+    "interfaces": [
+      {
+        "kind": "wireless",
+        "name_template": "Dot11Radio0/{slot}/0",
+        "count": 1
+      }
+    ],
+    "supported_slot_kinds": [
+      "hwic"
+    ],
+    "notes": "Wireless radio not fully simulated."
+  },
+  {
+    "id": "NIM-2T",
+    "name": "NIM-2T",
+    "family": "NIM",
+    "description": "2-Port Serial NIM",
+    "interfaces": [
+      {
+        "kind": "serial",
+        "name_template": "Serial0/{slot}/0",
+        "count": 1
+      },
+      {
+        "kind": "serial",
+        "name_template": "Serial0/{slot}/1",
+        "count": 1
+      }
+    ],
+    "supported_slot_kinds": [
+      "nim"
+    ]
+  },
+  {
+    "id": "NIM-ES2-4",
+    "name": "NIM-ES2-4",
+    "family": "NIM",
+    "description": "4-Port Layer2 Ethernet Switch NIM",
+    "interfaces": [
+      {
+        "kind": "gigabit",
+        "name_template": "GigabitEthernet0/{slot}/{index}",
+        "count": 4,
+        "speed_mbps": 1000,
+        "switchport": true
+      }
+    ],
+    "supported_slot_kinds": [
+      "nim"
+    ],
+    "notes": "Layer2 switch NIM representation."
+  },
+  {
+    "id": "NM-1E",
+    "name": "NM-1E",
+    "family": "NM",
+    "description": "1-Port Ethernet NM",
+    "interfaces": [
+      {
+        "kind": "ethernet",
+        "name_template": "Ethernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 10
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ]
+  },
+  {
+    "id": "NM-4E",
+    "name": "NM-4E",
+    "family": "NM",
+    "description": "4-Port Ethernet NM",
+    "interfaces": [
+      {
+        "kind": "ethernet",
+        "name_template": "Ethernet{slot}/{index}",
+        "count": 4,
+        "speed_mbps": 10
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ]
+  },
+  {
+    "id": "NM-1FE-TX",
+    "name": "NM-1FE-TX",
+    "family": "NM",
+    "description": "1-Port FastEthernet NM",
+    "interfaces": [
+      {
+        "kind": "fastethernet",
+        "name_template": "FastEthernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 100
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ]
+  },
+  {
+    "id": "NM-1FE-FX",
+    "name": "NM-1FE-FX",
+    "family": "NM",
+    "description": "1-Port FastEthernet FX NM",
+    "interfaces": [
+      {
+        "kind": "fastethernet",
+        "name_template": "FastEthernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 100,
+        "connector": "fiber"
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ]
+  },
+  {
+    "id": "NM-1FE2W",
+    "name": "NM-1FE2W",
+    "family": "NM",
+    "description": "1 FE + 2 WIC slots NM",
+    "interfaces": [
+      {
+        "kind": "fastethernet",
+        "name_template": "FastEthernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 100
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ],
+    "provides_slots": [
+      {
+        "name_template": "WIC{slot}-A",
+        "slot_kind": "wic"
+      },
+      {
+        "name_template": "WIC{slot}-B",
+        "slot_kind": "wic"
+      }
+    ],
+    "notes": "Provides WIC subslots (nested slots representative)."
+  },
+  {
+    "id": "NM-2FE2W",
+    "name": "NM-2FE2W",
+    "family": "NM",
+    "description": "2 FE + 2 WIC slots NM",
+    "interfaces": [
+      {
+        "kind": "fastethernet",
+        "name_template": "FastEthernet{slot}/{index}",
+        "count": 2,
+        "speed_mbps": 100
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ],
+    "provides_slots": [
+      {
+        "name_template": "WIC{slot}-A",
+        "slot_kind": "wic"
+      },
+      {
+        "name_template": "WIC{slot}-B",
+        "slot_kind": "wic"
+      }
+    ],
+    "notes": "Provides WIC subslots (nested slots representative)."
+  },
+  {
+    "id": "NM-1E2W",
+    "name": "NM-1E2W",
+    "family": "NM",
+    "description": "1 Ethernet + 2 WIC slots NM",
+    "interfaces": [
+      {
+        "kind": "ethernet",
+        "name_template": "Ethernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 10
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ],
+    "provides_slots": [
+      {
+        "name_template": "WIC{slot}-A",
+        "slot_kind": "wic"
+      },
+      {
+        "name_template": "WIC{slot}-B",
+        "slot_kind": "wic"
+      }
+    ]
+  },
+  {
+    "id": "NM-2E2W",
+    "name": "NM-2E2W",
+    "family": "NM",
+    "description": "2 Ethernet + 2 WIC slots NM",
+    "interfaces": [
+      {
+        "kind": "ethernet",
+        "name_template": "Ethernet{slot}/{index}",
+        "count": 2,
+        "speed_mbps": 10
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ],
+    "provides_slots": [
+      {
+        "name_template": "WIC{slot}-A",
+        "slot_kind": "wic"
+      },
+      {
+        "name_template": "WIC{slot}-B",
+        "slot_kind": "wic"
+      }
+    ]
+  },
+  {
+    "id": "NM-4A/S",
+    "name": "NM-4A/S",
+    "family": "NM",
+    "description": "4-Port Async/Sync Serial NM",
+    "interfaces": [
+      {
+        "kind": "serial",
+        "name_template": "Serial{slot}/{index}",
+        "count": 4
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ]
+  },
+  {
+    "id": "NM-8A/S",
+    "name": "NM-8A/S",
+    "family": "NM",
+    "description": "8-Port Async/Sync Serial NM",
+    "interfaces": [
+      {
+        "kind": "serial",
+        "name_template": "Serial{slot}/{index}",
+        "count": 8
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ]
+  },
+  {
+    "id": "NM-8AM",
+    "name": "NM-8AM",
+    "family": "NM",
+    "description": "8-Port Analog Modem NM",
+    "interfaces": [
+      {
+        "kind": "analog",
+        "name_template": "Analog{slot}/{index}",
+        "count": 8
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ],
+    "notes": "Analog ports not fully simulated."
+  },
+  {
+    "id": "NM-ESW-161",
+    "name": "NM-ESW-161",
+    "family": "NM",
+    "description": "16-Port Ethernet Switch NM",
+    "interfaces": [
+      {
+        "kind": "fastethernet",
+        "name_template": "FastEthernet{slot}/{index}",
+        "count": 16,
+        "speed_mbps": 100,
+        "switchport": true
+      }
+    ],
+    "supported_slot_kinds": [
+      "nm"
+    ]
+  },
+  {
+    "id": "PT-ROUTER-NM-1CFE",
+    "name": "PT-ROUTER-NM-1CFE",
+    "family": "PT-ROUTER-NM",
+    "description": "PT 1-Port Copper FastEthernet",
+    "interfaces": [
+      {
+        "kind": "fastethernet",
+        "name_template": "FastEthernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 100
+      }
+    ],
+    "supported_slot_kinds": [
+      "pt-module"
+    ]
+  },
+  {
+    "id": "PT-ROUTER-NM-1CGE",
+    "name": "PT-ROUTER-NM-1CGE",
+    "family": "PT-ROUTER-NM",
+    "description": "PT 1-Port Copper GigabitEthernet",
+    "interfaces": [
+      {
+        "kind": "gigabit",
+        "name_template": "GigabitEthernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 1000
+      }
+    ],
+    "supported_slot_kinds": [
+      "pt-module"
+    ]
+  },
+  {
+    "id": "PT-ROUTER-NM-1FFE",
+    "name": "PT-ROUTER-NM-1FFE",
+    "family": "PT-ROUTER-NM",
+    "description": "PT 1-Port Fiber FastEthernet",
+    "interfaces": [
+      {
+        "kind": "fastethernet",
+        "name_template": "FastEthernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 100,
+        "connector": "fiber"
+      }
+    ],
+    "supported_slot_kinds": [
+      "pt-module"
+    ]
+  },
+  {
+    "id": "PT-ROUTER-NM-1FGE",
+    "name": "PT-ROUTER-NM-1FGE",
+    "family": "PT-ROUTER-NM",
+    "description": "PT 1-Port Fiber GigabitEthernet",
+    "interfaces": [
+      {
+        "kind": "gigabit",
+        "name_template": "GigabitEthernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 1000,
+        "connector": "fiber"
+      }
+    ],
+    "supported_slot_kinds": [
+      "pt-module"
+    ]
+  },
+  {
+    "id": "PT-ROUTER-NM-1S",
+    "name": "PT-ROUTER-NM-1S",
+    "family": "PT-ROUTER-NM",
+    "description": "PT 1-Port Serial",
+    "interfaces": [
+      {
+        "kind": "serial",
+        "name_template": "Serial{slot}/0",
+        "count": 1
+      }
+    ],
+    "supported_slot_kinds": [
+      "pt-module"
+    ]
+  },
+  {
+    "id": "PT-ROUTER-NM-1SS",
+    "name": "PT-ROUTER-NM-1SS",
+    "family": "PT-ROUTER-NM",
+    "description": "PT 1-Port Smart Serial",
+    "interfaces": [
+      {
+        "kind": "serial",
+        "name_template": "Serial{slot}/0",
+        "count": 1,
+        "connector": "smart-serial"
+      }
+    ],
+    "supported_slot_kinds": [
+      "pt-module"
+    ]
+  },
+  {
+    "id": "PT-ROUTER-NM-1AM",
+    "name": "PT-ROUTER-NM-1AM",
+    "family": "PT-ROUTER-NM",
+    "description": "PT 1-Port Analog Modem",
+    "interfaces": [
+      {
+        "kind": "analog",
+        "name_template": "Analog{slot}/0",
+        "count": 1
+      }
+    ],
+    "supported_slot_kinds": [
+      "pt-module"
+    ]
+  },
+  {
+    "id": "PT-ROUTER-NM-1CE",
+    "name": "PT-ROUTER-NM-1CE",
+    "family": "PT-ROUTER-NM",
+    "description": "PT 1-Port Copper Ethernet",
+    "interfaces": [
+      {
+        "kind": "ethernet",
+        "name_template": "Ethernet{slot}/0",
+        "count": 1,
+        "speed_mbps": 10
+      }
+    ],
+    "supported_slot_kinds": [
+      "pt-module"
+    ]
+  },
+  {
+    "id": "PT-HOST-NM-1CFE",
+    "name": "PT-HOST-NM-1CFE",
+    "family": "Host-Adapter",
+    "description": "PC FastEthernet adapter (copper)",
+    "interfaces": [
+      {
+        "kind": "fastethernet",
+        "name_template": "FastEthernet0",
+        "count": 1,
+        "speed_mbps": 100
+      }
+    ],
+    "supported_slot_kinds": [
+      "host-nic"
+    ],
+    "notes": "Representative host NIC adapter."
+  },
+  {
+    "id": "PT-HOST-NM-1CGE",
+    "name": "PT-HOST-NM-1CGE",
+    "family": "Host-Adapter",
+    "description": "PC GigabitEthernet adapter (copper)",
+    "interfaces": [
+      {
+        "kind": "gigabit",
+        "name_template": "GigabitEthernet0",
+        "count": 1,
+        "speed_mbps": 1000
+      }
+    ],
+    "supported_slot_kinds": [
+      "host-nic"
+    ],
+    "notes": "Representative host NIC adapter."
+  },
+  {
+    "id": "PT-HOST-NM-1W",
+    "name": "PT-HOST-NM-1W",
+    "family": "Host-Adapter",
+    "description": "Wireless adapter module",
+    "interfaces": [
+      {
+        "kind": "wireless",
+        "name_template": "Wireless0",
+        "count": 1
+      }
+    ],
+    "supported_slot_kinds": [
+      "host-nic"
+    ],
+    "notes": "Representative wireless adapter; radio not fully simulated."
+  },
+  {
+    "id": "PT-LAPTOP-NM-1W",
+    "name": "PT-LAPTOP-NM-1W",
+    "family": "Laptop-Adapter",
+    "description": "Laptop wireless adapter",
+    "interfaces": [
+      {
+        "kind": "wireless",
+        "name_template": "Wireless0",
+        "count": 1
+      }
+    ],
+    "supported_slot_kinds": [
+      "laptop-nic"
+    ],
+    "notes": "Representative laptop wireless adapter."
+  }
+]

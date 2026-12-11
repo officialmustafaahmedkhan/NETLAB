@@ -1,0 +1,4957 @@
+[
+  {
+    "id": "router-pt",
+    "model": "Router-PT",
+    "display_name": "Router-PT",
+    "manufacturer": "Cisco (Packet Tracer generic)",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45"
+      },
+      {
+        "name": "FastEthernet1/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45"
+      }
+    ],
+    "slots": [
+      {
+        "name": "Slot0",
+        "slot_kind": "pt-module",
+        "supported_modules": [
+          "PT-ROUTER-NM-1CFE",
+          "PT-ROUTER-NM-1CGE",
+          "PT-ROUTER-NM-1FFE",
+          "PT-ROUTER-NM-1FGE",
+          "PT-ROUTER-NM-1S",
+          "PT-ROUTER-NM-1SS",
+          "PT-ROUTER-NM-1AM",
+          "PT-ROUTER-NM-1CE"
+        ],
+        "removable": true
+      },
+      {
+        "name": "Slot1",
+        "slot_kind": "pt-module",
+        "supported_modules": [
+          "PT-ROUTER-NM-1CFE",
+          "PT-ROUTER-NM-1CGE",
+          "PT-ROUTER-NM-1FFE",
+          "PT-ROUTER-NM-1FGE",
+          "PT-ROUTER-NM-1S",
+          "PT-ROUTER-NM-1SS",
+          "PT-ROUTER-NM-1AM",
+          "PT-ROUTER-NM-1CE"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "PT-ROUTER-NM-1CFE",
+      "PT-ROUTER-NM-1CGE",
+      "PT-ROUTER-NM-1FFE",
+      "PT-ROUTER-NM-1FGE",
+      "PT-ROUTER-NM-1S",
+      "PT-ROUTER-NM-1SS",
+      "PT-ROUTER-NM-1AM",
+      "PT-ROUTER-NM-1CE"
+    ],
+    "physical": {
+      "form_factor": "modular-generic",
+      "rack_units": null
+    },
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "router-pt-generic"
+    ],
+    "verified": false,
+    "notes": "Generic Packet Tracer router. Port/module layout is representative; exact PT slot/module matrix marked unverified."
+  },
+  {
+    "id": "router-pt-empty",
+    "model": "Router-PT-Empty",
+    "display_name": "Router-PT-Empty",
+    "manufacturer": "Cisco (Packet Tracer generic)",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [],
+    "slots": [
+      {
+        "name": "Slot0",
+        "slot_kind": "pt-module",
+        "supported_modules": [
+          "PT-ROUTER-NM-1CFE",
+          "PT-ROUTER-NM-1CGE",
+          "PT-ROUTER-NM-1FFE",
+          "PT-ROUTER-NM-1FGE",
+          "PT-ROUTER-NM-1S",
+          "PT-ROUTER-NM-1SS",
+          "PT-ROUTER-NM-1AM",
+          "PT-ROUTER-NM-1CE"
+        ],
+        "removable": true
+      },
+      {
+        "name": "Slot1",
+        "slot_kind": "pt-module",
+        "supported_modules": [
+          "PT-ROUTER-NM-1CFE",
+          "PT-ROUTER-NM-1CGE",
+          "PT-ROUTER-NM-1FFE",
+          "PT-ROUTER-NM-1FGE",
+          "PT-ROUTER-NM-1S",
+          "PT-ROUTER-NM-1SS",
+          "PT-ROUTER-NM-1AM",
+          "PT-ROUTER-NM-1CE"
+        ],
+        "removable": true
+      },
+      {
+        "name": "Slot2",
+        "slot_kind": "pt-module",
+        "supported_modules": [
+          "PT-ROUTER-NM-1CFE",
+          "PT-ROUTER-NM-1CGE",
+          "PT-ROUTER-NM-1FFE",
+          "PT-ROUTER-NM-1FGE",
+          "PT-ROUTER-NM-1S",
+          "PT-ROUTER-NM-1SS",
+          "PT-ROUTER-NM-1AM",
+          "PT-ROUTER-NM-1CE"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "PT-ROUTER-NM-1CFE",
+      "PT-ROUTER-NM-1CGE",
+      "PT-ROUTER-NM-1FFE",
+      "PT-ROUTER-NM-1FGE",
+      "PT-ROUTER-NM-1S",
+      "PT-ROUTER-NM-1SS",
+      "PT-ROUTER-NM-1AM",
+      "PT-ROUTER-NM-1CE"
+    ],
+    "physical": {
+      "form_factor": "modular-generic-empty",
+      "rack_units": null
+    },
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Generic empty modular router. No built-in data interfaces; modules required. Exact PT behavior unverified."
+  },
+  {
+    "id": "cisco-1841",
+    "model": "1841",
+    "display_name": "Cisco 1841",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45"
+      },
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45"
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "manageable": false,
+        "connector": "rj45"
+      }
+    ],
+    "slots": [
+      {
+        "name": "Slot0(WIC/HWIC)",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true
+      },
+      {
+        "name": "Slot1(WIC/HWIC)",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "WIC-1T",
+      "WIC-2T",
+      "WIC-1ENET",
+      "WIC-1AM",
+      "WIC-2AM",
+      "HWIC-2T",
+      "HWIC-4ESW",
+      "HWIC-8A",
+      "HWIC-1GE-SFP",
+      "HWIC-AP-AG-B"
+    ],
+    "physical": {
+      "form_factor": "desktop/1RU",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "c1841"
+    ],
+    "verified": false,
+    "notes": "Common PT model. Built-in 2xFE fixed; modular slot details are approximate/unverified for full hardware parity."
+  },
+  {
+    "id": "cisco-1941",
+    "model": "1941",
+    "display_name": "Cisco 1941",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45"
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45"
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "manageable": false,
+        "connector": "rj45"
+      }
+    ],
+    "slots": [
+      {
+        "name": "EHWIC0",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true
+      },
+      {
+        "name": "EHWIC1",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "WIC-1T",
+      "WIC-2T",
+      "WIC-1ENET",
+      "WIC-1AM",
+      "WIC-2AM",
+      "HWIC-2T",
+      "HWIC-4ESW",
+      "HWIC-8A",
+      "HWIC-1GE-SFP",
+      "HWIC-AP-AG-B"
+    ],
+    "physical": {
+      "form_factor": "1RU ISR G2",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "c1941"
+    ],
+    "verified": false,
+    "notes": "Built-in 2xGigabitEthernet; EHWIC support is representative/unverified."
+  },
+  {
+    "id": "cisco-2620xm",
+    "model": "2620XM",
+    "display_name": "Cisco 2620XM",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45"
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "manageable": false,
+        "connector": "rj45"
+      }
+    ],
+    "slots": [
+      {
+        "name": "WIC0",
+        "slot_kind": "wic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM"
+        ],
+        "removable": true
+      },
+      {
+        "name": "NM1",
+        "slot_kind": "nm",
+        "supported_modules": [
+          "NM-1FE-TX",
+          "NM-1E",
+          "NM-4E",
+          "NM-1FE-FX",
+          "NM-1FE2W",
+          "NM-2FE2W",
+          "NM-1E2W",
+          "NM-2E2W",
+          "NM-4A/S",
+          "NM-8A/S",
+          "NM-8AM",
+          "NM-ESW-161"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "WIC-1T",
+      "WIC-2T",
+      "WIC-1ENET",
+      "WIC-1AM",
+      "WIC-2AM",
+      "NM-1FE-TX",
+      "NM-1E",
+      "NM-4E",
+      "NM-1FE-FX",
+      "NM-1FE2W",
+      "NM-2FE2W",
+      "NM-1E2W",
+      "NM-2E2W",
+      "NM-4A/S",
+      "NM-8A/S",
+      "NM-8AM",
+      "NM-ESW-161"
+    ],
+    "physical": {
+      "form_factor": "1RU",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Legacy XM model. Interface/slot mapping is approximate/unverified."
+  },
+  {
+    "id": "cisco-2621xm",
+    "model": "2621XM",
+    "display_name": "Cisco 2621XM",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45"
+      },
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45"
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "manageable": false,
+        "connector": "rj45"
+      }
+    ],
+    "slots": [
+      {
+        "name": "WIC0",
+        "slot_kind": "wic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM"
+        ],
+        "removable": true
+      },
+      {
+        "name": "NM1",
+        "slot_kind": "nm",
+        "supported_modules": [
+          "NM-1FE-TX",
+          "NM-1E",
+          "NM-4E",
+          "NM-1FE-FX",
+          "NM-1FE2W",
+          "NM-2FE2W",
+          "NM-1E2W",
+          "NM-2E2W",
+          "NM-4A/S",
+          "NM-8A/S",
+          "NM-8AM",
+          "NM-ESW-161"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "WIC-1T",
+      "WIC-2T",
+      "WIC-1ENET",
+      "WIC-1AM",
+      "WIC-2AM",
+      "NM-1FE-TX",
+      "NM-1E",
+      "NM-4E",
+      "NM-1FE-FX",
+      "NM-1FE2W",
+      "NM-2FE2W",
+      "NM-1E2W",
+      "NM-2E2W",
+      "NM-4A/S",
+      "NM-8A/S",
+      "NM-8AM",
+      "NM-ESW-161"
+    ],
+    "physical": {
+      "form_factor": "1RU",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Legacy XM model. Two built-in FE ports; module support is approximate/unverified."
+  },
+  {
+    "id": "cisco-2811",
+    "model": "2811",
+    "display_name": "Cisco 2811",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45"
+      },
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45"
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "manageable": false,
+        "connector": "rj45"
+      }
+    ],
+    "slots": [
+      {
+        "name": "HWIC0",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true
+      },
+      {
+        "name": "HWIC1",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true
+      },
+      {
+        "name": "NM1",
+        "slot_kind": "nm",
+        "supported_modules": [
+          "NM-1FE-TX",
+          "NM-1E",
+          "NM-4E",
+          "NM-1FE-FX",
+          "NM-1FE2W",
+          "NM-2FE2W",
+          "NM-1E2W",
+          "NM-2E2W",
+          "NM-4A/S",
+          "NM-8A/S",
+          "NM-8AM",
+          "NM-ESW-161"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "WIC-1T",
+      "WIC-2T",
+      "WIC-1ENET",
+      "WIC-1AM",
+      "WIC-2AM",
+      "HWIC-2T",
+      "HWIC-4ESW",
+      "HWIC-8A",
+      "HWIC-1GE-SFP",
+      "HWIC-AP-AG-B",
+      "NM-1FE-TX",
+      "NM-1E",
+      "NM-4E",
+      "NM-1FE-FX",
+      "NM-1FE2W",
+      "NM-2FE2W",
+      "NM-1E2W",
+      "NM-2E2W",
+      "NM-4A/S",
+      "NM-8A/S",
+      "NM-8AM",
+      "NM-ESW-161"
+    ],
+    "physical": {
+      "form_factor": "1RU ISR",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "ISR model with 2xFE built-in. Slot/module matrix is approximate/unverified."
+  },
+  {
+    "id": "cisco-2901",
+    "model": "2901",
+    "display_name": "Cisco 2901",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "EHWIC0",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": ""
+      },
+      {
+        "name": "EHWIC1",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": ""
+      },
+      {
+        "name": "EHWIC2",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": ""
+      }
+    ],
+    "supported_modules": [
+      "WIC-1T",
+      "WIC-2T",
+      "WIC-1ENET",
+      "WIC-1AM",
+      "WIC-2AM",
+      "HWIC-2T",
+      "HWIC-4ESW",
+      "HWIC-8A",
+      "HWIC-1GE-SFP",
+      "HWIC-AP-AG-B"
+    ],
+    "physical": {
+      "form_factor": "1RU ISR G2",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "c2901"
+    ],
+    "verified": false,
+    "notes": "2xGE built-in. EHWIC inventory representative/unverified."
+  },
+  {
+    "id": "cisco-2911",
+    "model": "2911",
+    "display_name": "Cisco 2911",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "EHWIC0",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": ""
+      },
+      {
+        "name": "EHWIC1",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": ""
+      },
+      {
+        "name": "EHWIC2",
+        "slot_kind": "hwic",
+        "supported_modules": [
+          "WIC-1T",
+          "WIC-2T",
+          "WIC-1ENET",
+          "WIC-1AM",
+          "WIC-2AM",
+          "HWIC-2T",
+          "HWIC-4ESW",
+          "HWIC-8A",
+          "HWIC-1GE-SFP",
+          "HWIC-AP-AG-B"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": ""
+      }
+    ],
+    "supported_modules": [
+      "WIC-1T",
+      "WIC-2T",
+      "WIC-1ENET",
+      "WIC-1AM",
+      "WIC-2AM",
+      "HWIC-2T",
+      "HWIC-4ESW",
+      "HWIC-8A",
+      "HWIC-1GE-SFP",
+      "HWIC-AP-AG-B"
+    ],
+    "physical": {
+      "form_factor": "2RU ISR G2",
+      "rack_units": 2
+    },
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "c2911"
+    ],
+    "verified": false,
+    "notes": "3xGE built-in. Module support representative/unverified."
+  },
+  {
+    "id": "cisco-isr4321",
+    "model": "ISR 4321",
+    "display_name": "Cisco ISR 4321",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "NIM1",
+        "slot_kind": "nim",
+        "supported_modules": [
+          "NIM-2T",
+          "NIM-ES2-4"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": "Representative/unverified"
+      },
+      {
+        "name": "ISC",
+        "slot_kind": "isc",
+        "supported_modules": [
+          "SM-X"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": "Representative/unverified"
+      }
+    ],
+    "supported_modules": [
+      "NIM-2T",
+      "NIM-ES2-4"
+    ],
+    "physical": {
+      "form_factor": "1RU ISR 4000",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "isr4321",
+      "4321"
+    ],
+    "verified": false,
+    "notes": "ISR 4000 family. Port naming/slot options are representative/unverified in this simulation model."
+  },
+  {
+    "id": "cisco-isr4331",
+    "model": "ISR 4331",
+    "display_name": "Cisco ISR 4331",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "NIM1",
+        "slot_kind": "nim",
+        "supported_modules": [
+          "NIM-2T",
+          "NIM-ES2-4"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": "Representative/unverified"
+      },
+      {
+        "name": "NIM2",
+        "slot_kind": "nim",
+        "supported_modules": [
+          "NIM-2T",
+          "NIM-ES2-4"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": "Representative/unverified"
+      },
+      {
+        "name": "SM1",
+        "slot_kind": "sm",
+        "supported_modules": [
+          "SM-X"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": "Representative/unverified"
+      }
+    ],
+    "supported_modules": [
+      "NIM-2T",
+      "NIM-ES2-4"
+    ],
+    "physical": {
+      "form_factor": "1RU ISR 4000",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "isr4331",
+      "4331"
+    ],
+    "verified": false,
+    "notes": "ISR 4000 family. Port/slot details representative/unverified."
+  },
+  {
+    "id": "cisco-819hgw",
+    "model": "819HGW",
+    "display_name": "Cisco 819HGW",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "integrated-services-branch",
+      "ruggedized": false
+    },
+    "capabilities": {
+      "can_route": true,
+      "can_wireless": true,
+      "can_wan": true,
+      "cli": true,
+      "dhcp_server": true,
+      "nat": true,
+      "acl": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "819HGW"
+    ],
+    "verified": false,
+    "notes": "Integrated wireless/4G branch router family representation; cellular specifics unverified."
+  },
+  {
+    "id": "cisco-819hg-4g-iox",
+    "model": "819HG-4G-IOX",
+    "display_name": "Cisco 819HG-4G-IOX",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Cellular0",
+        "kind": "wan",
+        "speed_mbps": null,
+        "connector": "cellular",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "integrated-services-branch",
+      "ruggedized": false
+    },
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "can_iot": true,
+      "cli": true,
+      "dhcp_server": true,
+      "nat": true,
+      "acl": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "819HG-4G-IOX"
+    ],
+    "verified": false,
+    "notes": "IOX/4G capable branch router representation; exact radio/IOX features unverified and not fully simulated."
+  },
+  {
+    "id": "cisco-829",
+    "model": "829",
+    "display_name": "Cisco 829",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Cellular0",
+        "kind": "wan",
+        "speed_mbps": null,
+        "connector": "cellular",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "integrated-services-branch",
+      "ruggedized": false
+    },
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "can_wireless": true,
+      "cli": true,
+      "dhcp_server": true,
+      "nat": true,
+      "acl": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "c829"
+    ],
+    "verified": false,
+    "notes": "Cisco 829 ISR representation; wireless/cellular specifics unverified."
+  },
+  {
+    "id": "cisco-cgr1240",
+    "model": "CGR 1240",
+    "display_name": "Cisco CGR 1240",
+    "manufacturer": "Cisco",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet2/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet2/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "ModuleSlot1",
+        "slot_kind": "module",
+        "supported_modules": [
+          "CGR-WPAN",
+          "CGR-4G"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": "Representative/unverified"
+      }
+    ],
+    "supported_modules": [
+      "CGR-WPAN",
+      "CGR-4G"
+    ],
+    "physical": {
+      "form_factor": "ruggedized-grid-router",
+      "ruggedized": true
+    },
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "can_iot": true,
+      "cli": true,
+      "dhcp_server": true,
+      "nat": true,
+      "acl": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "CGR1240"
+    ],
+    "verified": false,
+    "notes": "Rugged grid router representation; field-network modules/features unverified."
+  },
+  {
+    "id": "switch-pt",
+    "model": "Switch-PT",
+    "display_name": "Switch-PT",
+    "manufacturer": "Cisco (Packet Tracer generic)",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/8",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/9",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "PT-SWITCH-MODULE",
+        "slot_kind": "pt-module",
+        "supported_modules": [
+          "PT-SWITCH-NM-1FFE",
+          "PT-SWITCH-NM-1CGE"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": ""
+      }
+    ],
+    "supported_modules": [
+      "PT-SWITCH-NM-1FFE",
+      "PT-SWITCH-NM-1CGE"
+    ],
+    "physical": {
+      "form_factor": "generic-switch"
+    },
+    "capabilities": {
+      "can_switch": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Generic PT switch; port count representative."
+  },
+  {
+    "id": "switch-pt-empty",
+    "model": "Switch-PT-Empty",
+    "display_name": "Switch-PT-Empty",
+    "manufacturer": "Cisco (Packet Tracer generic)",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "Slot0",
+        "slot_kind": "pt-module",
+        "supported_modules": [
+          "PT-SWITCH-NM-1FFE",
+          "PT-SWITCH-NM-1CGE"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": ""
+      },
+      {
+        "name": "Slot1",
+        "slot_kind": "pt-module",
+        "supported_modules": [
+          "PT-SWITCH-NM-1FFE",
+          "PT-SWITCH-NM-1CGE"
+        ],
+        "removable": true,
+        "occupied_by": null,
+        "notes": ""
+      }
+    ],
+    "supported_modules": [
+      "PT-SWITCH-NM-1FFE",
+      "PT-SWITCH-NM-1CGE"
+    ],
+    "physical": {
+      "form_factor": "generic-modular-switch"
+    },
+    "capabilities": {
+      "can_switch": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Empty modular PT switch; no fixed data ports."
+  },
+  {
+    "id": "cisco-2950-24",
+    "model": "2950-24",
+    "display_name": "Cisco 2950-24",
+    "manufacturer": "Cisco",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/8",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/9",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/10",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/11",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/12",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/13",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/14",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/15",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/16",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/17",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/18",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/19",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/20",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/21",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/22",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/23",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/24",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "1RU fixed switch",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_switch": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true
+    },
+    "default_config": {},
+    "aliases": [
+      "2950"
+    ],
+    "verified": false,
+    "notes": "24xFE fixed access switch. Uplink specifics unverified; modeled as 24 FE ports."
+  },
+  {
+    "id": "cisco-2950t-24",
+    "model": "2950T-24",
+    "display_name": "Cisco 2950T-24",
+    "manufacturer": "Cisco",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/8",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/9",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/10",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/11",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/12",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/13",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/14",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/15",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/16",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/17",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/18",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/19",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/20",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/21",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/22",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/23",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/24",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "1RU fixed switch",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_switch": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "24xFE + 2xGE uplink model representation; exact naming unverified."
+  },
+  {
+    "id": "cisco-2960-24tt",
+    "model": "2960-24TT",
+    "display_name": "Cisco 2960-24TT",
+    "manufacturer": "Cisco",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/8",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/9",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/10",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/11",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/12",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/13",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/14",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/15",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/16",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/17",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/18",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/19",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/20",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/21",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/22",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/23",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/24",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "1RU fixed switch",
+      "rack_units": 1
+    },
+    "capabilities": {
+      "can_switch": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true
+    },
+    "default_config": {},
+    "aliases": [
+      "2960"
+    ],
+    "verified": false,
+    "notes": "24xFE + 2xGE copper uplinks; common PT model."
+  },
+  {
+    "id": "cisco-3560-24ps",
+    "model": "3560-24PS",
+    "display_name": "Cisco 3560-24PS",
+    "manufacturer": "Cisco",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/8",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/9",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/10",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/11",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/12",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/13",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/14",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/15",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/16",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/17",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/18",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/19",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/20",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/21",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/22",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/23",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/24",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "sfp",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "sfp",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "1RU multilayer switch",
+      "rack_units": 1,
+      "poe": true
+    },
+    "capabilities": {
+      "can_switch": true,
+      "can_route": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "3560"
+    ],
+    "verified": false,
+    "notes": "Layer 3 capable switch in PT; 24 PoE FE + 2 SFP uplinks representation."
+  },
+  {
+    "id": "cisco-3650-24ps",
+    "model": "3650-24PS",
+    "display_name": "Cisco 3650-24PS",
+    "manufacturer": "Cisco",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "GigabitEthernet1/0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/3",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/4",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/5",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/6",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/7",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/8",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/9",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/10",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/11",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/12",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/13",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/14",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/15",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/16",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/17",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/18",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/19",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/20",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/21",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/22",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/23",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/0/24",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": true,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/1/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "sfp",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/1/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "sfp",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/1/3",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "sfp",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet1/1/4",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "sfp",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "1RU multilayer switch",
+      "rack_units": 1,
+      "poe": true
+    },
+    "capabilities": {
+      "can_switch": true,
+      "can_route": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [
+      "3650"
+    ],
+    "verified": false,
+    "notes": "Catalyst 3650 representation; 24 PoE GE + 4x1G uplinks, interface naming simplified/unverified."
+  },
+  {
+    "id": "cisco-ie-2000",
+    "model": "IE-2000",
+    "display_name": "Cisco IE-2000",
+    "manufacturer": "Cisco",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/8",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "sfp",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "sfp",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "industrial-din-rail",
+      "ruggedized": true
+    },
+    "capabilities": {
+      "can_switch": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true
+    },
+    "default_config": {},
+    "aliases": [
+      "IE2000"
+    ],
+    "verified": false,
+    "notes": "Industrial Ethernet switch representation; ruggedized/industrial features not simulated."
+  },
+  {
+    "id": "pc-pt",
+    "model": "PC-PT",
+    "display_name": "PC-PT",
+    "manufacturer": "Generic",
+    "category": "End Devices",
+    "device_type": "pc",
+    "engine_kind": "host",
+    "icon": "pc",
+    "ports": [
+      {
+        "name": "FastEthernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "NIC-Slot",
+        "slot_kind": "host-nic",
+        "supported_modules": [
+          "PT-HOST-NM-1CFE",
+          "PT-HOST-NM-1CGE",
+          "PT-HOST-NM-1W"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "PT-HOST-NM-1CFE",
+      "PT-HOST-NM-1CGE",
+      "PT-HOST-NM-1W"
+    ],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Generic PC end device. Supports representative removable NIC adapter modules."
+  },
+  {
+    "id": "laptop-pt",
+    "model": "Laptop-PT",
+    "display_name": "Laptop-PT",
+    "manufacturer": "Generic",
+    "category": "End Devices",
+    "device_type": "laptop",
+    "engine_kind": "host",
+    "icon": "laptop",
+    "ports": [
+      {
+        "name": "FastEthernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "NIC-Slot",
+        "slot_kind": "laptop-nic",
+        "supported_modules": [
+          "PT-HOST-NM-1CFE",
+          "PT-HOST-NM-1CGE",
+          "PT-LAPTOP-NM-1W"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "PT-HOST-NM-1CFE",
+      "PT-HOST-NM-1CGE",
+      "PT-LAPTOP-NM-1W"
+    ],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true,
+      "ipv6": true,
+      "can_wireless": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Laptop with wired+wireless NIC; wireless behavior uses simulation model when connected as wireless client. Supports representative removable NIC adapter modules."
+  },
+  {
+    "id": "tabletpc-pt",
+    "model": "TabletPC-PT",
+    "display_name": "TabletPC-PT",
+    "manufacturer": "Generic",
+    "category": "End Devices",
+    "device_type": "tablet",
+    "engine_kind": "host",
+    "icon": "tablet",
+    "ports": [
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true,
+      "ipv6": true,
+      "can_wireless": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Tablet endpoint; simulated as host endpoint (wireless media simplified)."
+  },
+  {
+    "id": "smartphone-pt",
+    "model": "Smartphone-PT",
+    "display_name": "Smartphone-PT",
+    "manufacturer": "Generic",
+    "category": "End Devices",
+    "device_type": "smartphone",
+    "engine_kind": "host",
+    "icon": "smartphone",
+    "ports": [
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true,
+      "ipv6": true,
+      "can_wireless": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Smartphone endpoint; simulated as host endpoint."
+  },
+  {
+    "id": "ip-phone-pt",
+    "model": "IP-Phone-PT",
+    "display_name": "IP Phone",
+    "manufacturer": "Generic",
+    "category": "End Devices",
+    "device_type": "phone",
+    "engine_kind": "host",
+    "icon": "phone",
+    "ports": [
+      {
+        "name": "Port0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IP phone representation; voice/PoE features not fully simulated."
+  },
+  {
+    "id": "analog-phone-pt",
+    "model": "Analog-Phone-PT",
+    "display_name": "Analog Phone",
+    "manufacturer": "Generic",
+    "category": "End Devices",
+    "device_type": "phone",
+    "engine_kind": "host",
+    "icon": "phone",
+    "ports": [
+      {
+        "name": "PhonePort",
+        "kind": "analog",
+        "speed_mbps": null,
+        "connector": "rj11",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": false
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Analog phone endpoint; voice signaling not simulated."
+  },
+  {
+    "id": "printer-pt",
+    "model": "Printer-PT",
+    "display_name": "Printer",
+    "manufacturer": "Generic",
+    "category": "End Devices",
+    "device_type": "printer",
+    "engine_kind": "host",
+    "icon": "printer",
+    "ports": [
+      {
+        "name": "FastEthernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Network printer endpoint; printing services not simulated."
+  },
+  {
+    "id": "tv-pt",
+    "model": "TV-PT",
+    "display_name": "TV",
+    "manufacturer": "Generic",
+    "category": "End Devices",
+    "device_type": "tv",
+    "engine_kind": "host",
+    "icon": "tv",
+    "ports": [
+      {
+        "name": "FastEthernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Smart TV endpoint; media services not simulated."
+  },
+  {
+    "id": "server-pt",
+    "model": "Server-PT",
+    "display_name": "Server-PT",
+    "manufacturer": "Generic",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server",
+    "ports": [
+      {
+        "name": "FastEthernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [
+      {
+        "name": "NIC-Slot",
+        "slot_kind": "host-nic",
+        "supported_modules": [
+          "PT-HOST-NM-1CFE",
+          "PT-HOST-NM-1CGE",
+          "PT-HOST-NM-1W"
+        ],
+        "removable": true
+      }
+    ],
+    "supported_modules": [
+      "PT-HOST-NM-1CFE",
+      "PT-HOST-NM-1CGE",
+      "PT-HOST-NM-1W"
+    ],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Generic server endpoint. App services are not fully simulated; DHCP/static IP supported via engine. Supports representative removable NIC adapter modules."
+  },
+  {
+    "id": "embedded-server-pt",
+    "model": "Embedded-Server-PT",
+    "display_name": "Embedded-Server-PT",
+    "manufacturer": "Generic",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server",
+    "ports": [
+      {
+        "name": "FastEthernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true,
+      "dhcp_server": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Embedded server endpoint representation."
+  },
+  {
+    "id": "central-office-server",
+    "model": "Central-Office-Server",
+    "display_name": "Central Office Server",
+    "manufacturer": "Generic",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server",
+    "ports": [
+      {
+        "name": "FastEthernet0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true,
+      "dhcp_server": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Central office server representation; carrier services not simulated."
+  },
+  {
+    "id": "meraki-server",
+    "model": "Meraki-Server",
+    "display_name": "Meraki Server",
+    "manufacturer": "Generic",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server",
+    "ports": [
+      {
+        "name": "FastEthernet0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Meraki management server representation; Meraki control plane not simulated."
+  },
+  {
+    "id": "accesspoint-pt",
+    "model": "AccessPoint-PT",
+    "display_name": "AccessPoint-PT",
+    "manufacturer": "Cisco (Packet Tracer generic)",
+    "category": "Wireless Devices",
+    "device_type": "ap",
+    "engine_kind": "ap",
+    "icon": "ap",
+    "ports": [
+      {
+        "name": "Port0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_wireless": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Wireless AP mapped to engine AP."
+  },
+  {
+    "id": "accesspoint-pt-n",
+    "model": "AccessPoint-PT-N",
+    "display_name": "AccessPoint-PT-N",
+    "manufacturer": "Cisco (Packet Tracer generic)",
+    "category": "Wireless Devices",
+    "device_type": "ap",
+    "engine_kind": "ap",
+    "icon": "ap",
+    "ports": [
+      {
+        "name": "Port0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_wireless": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "802.11n AP representation (radio details unverified/simplified)."
+  },
+  {
+    "id": "wireless-router-pt",
+    "model": "WRT300N",
+    "display_name": "Wireless Router",
+    "manufacturer": "Linksys/Cisco PT",
+    "category": "Wireless Devices",
+    "device_type": "wireless-router",
+    "engine_kind": "router",
+    "icon": "wireless-router",
+    "ports": [
+      {
+        "name": "Internet",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "can_wireless": true,
+      "can_switch": true,
+      "nat": true,
+      "dhcp_server": true,
+      "cli": false
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Home wireless router representation; GUI/WiFi NAT features partially/unverified in engine."
+  },
+  {
+    "id": "wlc-pt",
+    "model": "WLC-PT",
+    "display_name": "Wireless LAN Controller",
+    "manufacturer": "Cisco (Packet Tracer generic)",
+    "category": "Wireless Devices",
+    "device_type": "wlc",
+    "engine_kind": "wlc",
+    "icon": "wlc",
+    "ports": [
+      {
+        "name": "Management",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_wireless": true,
+      "cli": false
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "WLC mapped to engine WLC model."
+  },
+  {
+    "id": "wireless-client-pt",
+    "model": "Wireless-Host",
+    "display_name": "Wireless Client",
+    "manufacturer": "Generic",
+    "category": "Wireless Devices",
+    "device_type": "wifi-client",
+    "engine_kind": "wifi-client",
+    "icon": "wifi-client",
+    "ports": [
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_wireless": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Standalone wireless client mapped to engine wireless client."
+  },
+  {
+    "id": "asa-5505",
+    "model": "ASA-5505",
+    "display_name": "Cisco ASA 5505",
+    "manufacturer": "Cisco",
+    "category": "Security Devices",
+    "device_type": "firewall",
+    "engine_kind": "router",
+    "icon": "firewall",
+    "ports": [
+      {
+        "name": "Ethernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_firewall": true,
+      "can_route": true,
+      "acl": true,
+      "nat": true,
+      "cli": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "ASA security appliance representation; firewall behavior mapped to router+ACL/NAT capabilities where supported. Full ASA OS not simulated."
+  },
+  {
+    "id": "firewall-pt",
+    "model": "Firewall-PT",
+    "display_name": "Firewall-PT",
+    "manufacturer": "Generic",
+    "category": "Security Devices",
+    "device_type": "firewall",
+    "engine_kind": "router",
+    "icon": "firewall",
+    "ports": [
+      {
+        "name": "Outside",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Inside",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_firewall": true,
+      "can_route": true,
+      "acl": true,
+      "nat": true,
+      "cli": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Generic firewall mapped to existing routing/filtering engine; advanced firewall features unverified."
+  },
+  {
+    "id": "cloud-pt",
+    "model": "Cloud-PT",
+    "display_name": "Cloud-PT",
+    "manufacturer": "Generic",
+    "category": "WAN Devices",
+    "device_type": "cloud",
+    "engine_kind": "router",
+    "icon": "cloud",
+    "ports": [
+      {
+        "name": "Eth1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Eth2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Eth3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Eth4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_wan": true,
+      "can_route": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "WAN cloud representation. Acts as pass-through/routed node; provider cloud behavior not fully simulated."
+  },
+  {
+    "id": "dsl-modem-pt",
+    "model": "DSL-Modem-PT",
+    "display_name": "DSL Modem",
+    "manufacturer": "Generic",
+    "category": "WAN Devices",
+    "device_type": "modem",
+    "engine_kind": "host",
+    "icon": "modem",
+    "ports": [
+      {
+        "name": "Ethernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "DSL0",
+        "kind": "dsl",
+        "speed_mbps": null,
+        "connector": "rj11",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_wan": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "DSL modem representation; DSL signaling not simulated."
+  },
+  {
+    "id": "cable-modem-pt",
+    "model": "Cable-Modem-PT",
+    "display_name": "Cable Modem",
+    "manufacturer": "Generic",
+    "category": "WAN Devices",
+    "device_type": "modem",
+    "engine_kind": "host",
+    "icon": "modem",
+    "ports": [
+      {
+        "name": "Coax0",
+        "kind": "coax",
+        "speed_mbps": null,
+        "connector": "f-connector",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Ethernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_wan": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Cable modem representation; DOCSIS not simulated."
+  },
+  {
+    "id": "iot-motion",
+    "model": "Motion-Detector",
+    "display_name": "Motion Detector",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "sensor",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-smoke",
+    "model": "Smoke-Detector",
+    "display_name": "Smoke Detector",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "sensor",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-door",
+    "model": "Door",
+    "display_name": "Smart Door",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-fan",
+    "model": "Ceiling-Fan",
+    "display_name": "Ceiling Fan",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-lamp",
+    "model": "Lamp",
+    "display_name": "Smart Lamp",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-sprinkler",
+    "model": "Lawn-Sprinkler",
+    "display_name": "Lawn Sprinkler",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-garage",
+    "model": "Garage-Door",
+    "display_name": "Garage Door",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-webcam",
+    "model": "Webcam",
+    "display_name": "Webcam",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "sensor",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-thermostat",
+    "model": "Thermostat",
+    "display_name": "Thermostat",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "sensor",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-siren",
+    "model": "Siren",
+    "display_name": "Siren",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-light",
+    "model": "Light",
+    "display_name": "Smart Light",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "iot-coffee",
+    "model": "Coffee-Maker",
+    "display_name": "Coffee Maker",
+    "manufacturer": "Generic",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "Eth0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_iot": true,
+      "can_host": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT endpoint representation; IoT control protocol/MCU behavior not fully simulated."
+  },
+  {
+    "id": "hub-pt",
+    "model": "Hub-PT",
+    "display_name": "Hub-PT",
+    "manufacturer": "Generic",
+    "category": "Network Infrastructure",
+    "device_type": "hub",
+    "engine_kind": "switch",
+    "icon": "hub",
+    "ports": [
+      {
+        "name": "Port0",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port1",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port2",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port3",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port4",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port5",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port6",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port7",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port8",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port9",
+        "kind": "ethernet",
+        "speed_mbps": 10,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_switch": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Hub represented as simple switch-like forwarding node (collision domain behavior not fully simulated)."
+  },
+  {
+    "id": "coaxial-splitter-pt",
+    "model": "Coaxial-Splitter-PT",
+    "display_name": "Coaxial Splitter",
+    "manufacturer": "Generic",
+    "category": "Network Infrastructure",
+    "device_type": "splitter",
+    "engine_kind": "generic",
+    "icon": "splitter",
+    "ports": [
+      {
+        "name": "Coax0",
+        "kind": "coax",
+        "speed_mbps": null,
+        "connector": "f-connector",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Coax1",
+        "kind": "coax",
+        "speed_mbps": null,
+        "connector": "f-connector",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Coax2",
+        "kind": "coax",
+        "speed_mbps": null,
+        "connector": "f-connector",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_wan": false
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Passive coaxial splitter representation; no active simulation."
+  },
+  {
+    "id": "bridge-pt",
+    "model": "Bridge-PT",
+    "display_name": "Bridge-PT",
+    "manufacturer": "Generic",
+    "category": "Network Infrastructure",
+    "device_type": "bridge",
+    "engine_kind": "switch",
+    "icon": "bridge",
+    "ports": [
+      {
+        "name": "Port0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_switch": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Bridge represented with switch engine semantics."
+  },
+  {
+    "id": "repeater-pt",
+    "model": "Repeater-PT",
+    "display_name": "Repeater-PT",
+    "manufacturer": "Generic",
+    "category": "Network Infrastructure",
+    "device_type": "repeater",
+    "engine_kind": "switch",
+    "icon": "repeater",
+    "ports": [
+      {
+        "name": "Port0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Port1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_switch": false
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Repeater representation (signal regeneration not simulated)."
+  },
+  {
+    "id": "wireless-bridge-pt",
+    "model": "Wireless-Bridge-PT",
+    "display_name": "Wireless Bridge",
+    "manufacturer": "Generic",
+    "category": "Network Infrastructure",
+    "device_type": "wireless-bridge",
+    "engine_kind": "ap",
+    "icon": "wireless-bridge",
+    "ports": [
+      {
+        "name": "Ethernet0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "connector": "rj45",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      },
+      {
+        "name": "Wireless0",
+        "kind": "wireless",
+        "speed_mbps": null,
+        "connector": "internal",
+        "poe": false,
+        "manageable": true,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_wireless": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Wireless bridge representation mapped to AP-like node; bridging behavior simplified."
+  }
+]

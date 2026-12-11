@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAK-NetworkLab — Network Simulator</title>
+  <link rel="icon" type="image/png" href="/static/assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css?v=netlab9" />
+</head>
+<body>
+  <!-- ============================================================ HEADER -->
+  <header id="appHeader">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="/static/assets/logo-mark.jpg" alt="" />
+      </span>
+      <div class="brand-text">
+        <b>MAK<span>-NetworkLab</span></b>
+        <small>Learn · Simulate · Practice</small>
+      </div>
+    </div>
+
+    <nav class="mainnav" aria-label="Primary">
+      <button class="nav-item active" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>
+        Network Lab
+      </button>
+    </nav>
+
+    <div class="header-actions">
+      <div id="simIndicator" class="sim-indicator" title="Simulation state">
+        <span class="led" id="simDot"></span>
+        <span id="simText">Simulation: Ready</span>
+      </div>
+      <div class="btn-group transport">
+        <button id="runBtn" class="btn btn-run" type="button" title="Replay the most recent simulated traffic">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"/></svg>
+          Run
+        </button>
+        <button id="pauseBtn" class="btn" type="button" disabled title="Pause the replay">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3"/></svg>
+          Pause
+        </button>
+        <button id="stopBtn" class="btn btn-stop" type="button" disabled title="Stop the replay">
+          <svg class="ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1" fill="currentColor" stroke="none"/></svg>
+          Stop
+        </button>
+      </div>
+      <span class="vsep"></span>
+      <div class="btn-group">
+        <button id="saveBtn" class="btn" type="button" title="Save topology to the local library">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>
+          Save
+        </button>
+        <button id="openBtn" class="btn" type="button" title="Open a saved topology or import a .pkt file">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 7V5h6l2 2"/></svg>
+          Open
+        </button>
+        <button id="sampleBtn" class="btn" type="button" title="Load the sample topology">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M12 3l2.4 5.3L20 9l-4 4.1.9 5.9L12 16.2 7.1 19l.9-5.9L4 9l5.6-.7z"/></svg>
+          Sample
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================= WORKSPACE -->
+  <main id="workspace">
+
+    <!-- ------------------------------------------------ LEFT: CATALOGUE -->
+    <aside id="catalogPanel" class="side-panel" aria-label="Device catalogue">
+      <div class="panel-head">
+        <svg class="ic head-ic" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+        <span class="panel-title">Device Catalogue</span>
+        <button id="catalogCollapse" class="icon-btn collapse-btn" type="button" title="Collapse catalogue">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+      </div>
+      <div class="catalog-search">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="catalogSearch" type="search" placeholder="Search devices..." autocomplete="off" />
+      </div>
+      <div id="catalogList" class="catalog-list">
+        <div class="catalog-loading">Loading catalogue...</div>
+      </div>
+      <div class="catalog-note">
+        <span class="note-ic">i</span>
+        Some advanced modules may not be fully simulated in this phase.
+      </div>
+    </aside>
+
+    <!-- ------------------------------------------------ CENTER COLUMN -->
+    <section id="centerColumn">
+
+      <!-- TOPOLOGY WORKSPACE -->
+      <section id="canvasPanel" aria-label="Topology workspace">
+        <div class="canvas-toolbar">
+          <div class="tool-group">
+            <button id="selectBtn" class="tool active" type="button" title="Select / move devices">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M5 3l14 8-6.5 1.5L10 20z"/></svg>
+              Select
+            </button>
+            <button id="linkBtn" class="tool" type="button" title="Connect two devices">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M9 15l6-6M8.5 10.5l-2 2a3 3 0 0 0 4 4l2-2M15.5 13.5l2-2a3 3 0 0 0-4-4l-2 2"/></svg>
+              Connect
+            </button>
+            <div class="menu-wrap">
+              <button id="addDeviceBtn" class="tool" type="button" title="Add a device">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                Add Device
+                <svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div id="addDeviceMenu" class="menu hidden"></div>
+            </div>
+            <button id="configBtn" class="tool" type="button" title="Configure the selected device">
+              <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+              Config
+            </button>
+            <button id="deleteBtn" class="tool tool-danger" type="button" title="Delete device or link">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
+              Delete
+            </button>
+          </div>
+
+          <span class="vsep"></span>
+
+          <div class="tool-group">
+            <button id="zoomInBtn" class="icon-btn" type="button" title="Zoom in">
+              <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M11 8v6M8 11h6"/></svg>
+            </button>
+            <button id="zoomOutBtn" class="icon-btn" type="button" title="Zoom out">
+              <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5M8 11h6"/></svg>
+            </button>
+            <button id="fitBtn" class="tool" type="button" title="Fit topology to the canvas">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+              Fit
+            </button>
+            <button id="clearBtn" class="icon-btn" type="button" title="Clear the canvas">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
+            </button>
+          </div>
+
+          <span class="toolbar-spacer"></span>
+
+          <label class="cable-select" title="Connection type used by the Connect tool">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M4 12h4M16 12h4M9 8l6 8M9 16l6-8" opacity=".5"/><path d="M9 15l6-6"/></svg>
+            <select id="cableTypeSelect">
+              <option value="auto">Auto</option>
+            </select>
+          </label>
+        </div>
+
+        <div id="canvasWrap">
+          <div id="world">
+            <svg id="links" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="nodes"></div>
+          </div>
+
+          <div id="empty" class="hidden">
+            <div class="empty-card">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.6 7.6 11 16M16.4 7.6 13 16M8.2 6h7.6"/></svg>
+              <h2>Empty canvas</h2>
+              <p>Drag a device from the catalogue, or load a ready-made topology to start.</p>
+              <div class="row">
+                <button id="emptySampleBtn" class="btn" type="button">Load sample</button>
+                <button id="emptyLabBtn" class="btn btn-primary" type="button">Browse lab templates</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="legend">
+            <span class="k"><span class="sw"></span> link up</span>
+            <span class="k"><span class="sw down"></span> down</span>
+            <span class="k"><span class="sw idle"></span> not cabled</span>
+          </div>
+
+          <div id="hint" class="hidden"></div>
+
+          <div id="minimap" aria-label="Minimap">
+            <div class="mm-head">
+              <span>Minimap</span>
+              <button id="mmFit" class="mm-btn" type="button" title="Fit view">
+                <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+              </button>
+            </div>
+            <svg id="miniSvg" viewBox="0 0 190 118" preserveAspectRatio="xMidYMid meet"></svg>
+          </div>
+
+          <div id="connPanel" class="conn-panel hidden">
+            <div class="conn-panel-head"><span>Connection</span><button id="connPanelClose" class="ghost-btn" type="button">✕</button></div>
+            <div id="connPanelBody" class="conn-panel-body">Select a connection.</div>
+            <button id="connDeleteBtn" class="btn btn-danger" type="button" disabled>Delete connection</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM: CONSOLE + ANALYZER -->
+      <section id="bottomRow">
+
+        <section id="consolePanel" class="bottom-panel" aria-label="CLI console">
+          <div class="panel-head console-head">
+            <svg class="ic head-ic" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M7 10l3 2-3 2M12 15h5"/></svg>
+            <span class="panel-title">CLI Console</span>
+            <span class="panel-badge" id="consoleCount">0 terminals</span>
+            <span class="spacer"></span>
+            <button id="pingBtn" class="icon-btn" type="button" title="Reachability test">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
+            </button>
+            <button id="consoleCollapse" class="icon-btn" type="button" title="Collapse console">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+            </button>
+            <button id="consoleClose" class="icon-btn" type="button" title="Close console">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+          <div id="consoleTabs" class="term-tabs"></div>
+          <div class="term-body">
+            <pre id="cliOut"></pre>
+            <div class="term-input">
+              <span id="cliPrompt"></span>
+              <input id="cliCmd" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command — ? for help, Tab completes, ↑/↓ history" disabled />
+              <button id="cliRunBtn" class="send-btn" type="button" title="Run command">
+                <svg class="ic" viewBox="0 0 24 24"><path d="M4 12l16-8-6 8 6 8z"/></svg>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section id="analyzer" class="bottom-panel" aria-label="Packet analyzer">
+          <div class="panel-head analyzer-head">
+            <svg class="ic head-ic" viewBox="0 0 24 24"><path d="M3 16l4-6 4 3 4-7 6 10"/><path d="M3 20h18"/></svg>
+            <span class="panel-title">Packet Analyzer</span>
+            <span class="panel-badge" id="anCount">0 frames</span>
+            <span class="spacer"></span>
+            <div class="menu-wrap">
+              <button id="filtersBtn" class="text-btn" type="button">
+                Filters
+                <svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div id="filtersMenu" class="menu hidden">
+                <button type="button" data-filter="">All frames</button>
+                <button type="button" data-filter="arp">ARP</button>
+                <button type="button" data-filter="icmp">ICMP</button>
+                <button type="button" data-filter="dhcp">DHCP</button>
+                <button type="button" data-filter="udp">UDP</button>
+                <button type="button" data-filter="ip">IPv4</button>
+              </div>
+            </div>
+            <button id="clearCapBtn" class="text-btn" type="button">Clear</button>
+            <button id="pcapBtn" class="text-btn" type="button">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>
+              Export PCAP
+            </button>
+            <button id="analyzerCollapse" class="icon-btn" type="button" title="Collapse analyzer">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
+            </button>
+          </div>
+
+          <div class="an-tabs" role="tablist">
+            <button class="an-tab active" type="button" data-antab="packets" role="tab">Packets</button>
+            <button class="an-tab" type="button" data-antab="stats" role="tab">Statistics</button>
+            <button class="an-tab" type="button" data-antab="details" role="tab">Details</button>
+          </div>
+
+          <div class="an-panel" id="an-packets">
+            <div class="an-filterbar">
+              <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+              <input id="capFilter" type="text" autocomplete="off" spellcheck="false" placeholder="display filter — icmp, arp, dhcp, ip.addr == 192.168.1.10" />
+              <button id="capFilterApply" class="text-btn" type="button">Apply</button>
+              <button id="capFilterClear" class="icon-btn sm" type="button" title="Clear filter">✕</button>
+            </div>
+            <div class="an-listpane">
+              <table id="capTable" class="cap-table">
+                <thead>
+                  <tr>
+                    <th class="c-no">#</th>
+                    <th class="c-time">Time</th>
+                    <th class="c-src">Source</th>
+                    <th class="c-dst">Destination</th>
+                    <th class="c-proto">Protocol</th>
+                    <th class="c-info">Info</th>
+                  </tr>
+                </thead>
+                <tbody id="capRows"></tbody>
+              </table>
+              <div class="an-empty" id="capEmpty">
+                <span class="an-empty-ic">◎</span>
+                <b>No packets captured</b>
+                <span>Run a ping from a host terminal to see traffic here.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="an-panel hidden" id="an-stats">
+            <div id="anStats" class="an-stats"></div>
+          </div>
+
+          <div class="an-panel hidden" id="an-details">
+            <div class="an-inspect">
+              <div class="an-pane an-detail">
+                <div class="an-pane-h">Packet details</div>
+                <div id="capDetail" class="cap-detail"><div class="placeholder">Select a packet to inspect its layers.</div></div>
+              </div>
+              <div class="an-pane an-hex">
+                <div class="an-pane-h">Bytes — hex + ASCII</div>
+                <pre id="capHex" class="cap-hex"></pre>
+              </div>
+            </div>
+          </div>
+        </section>
+      </section>
+    </section>
+
+    <!-- ------------------------------------------------ RIGHT: CONFIG -->
+    <aside id="configPanel" class="side-panel" aria-label="Device configuration">
+      <div class="panel-head">
+        <svg class="ic head-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span class="panel-title">Device Configuration</span>
+        <button id="configCollapse" class="icon-btn collapse-btn" type="button" title="Collapse configuration">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+
+      <div id="inspectorEmpty" class="inspector-empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg>
+        <b>No device selected</b>
+        <span>Select a device on the topology to configure its hardware, interfaces and CLI.</span>
+      </div>
+
+      <div id="inspector" class="hidden">
+        <div class="device-summary">
+          <div id="devIcon" class="dev-summary-icon"></div>
+          <div class="dev-summary-text">
+            <div id="devName" class="dev-name">—</div>
+            <div id="devModel" class="dev-model">—</div>
+            <div id="devStatus" class="dev-status"><span class="led"></span><span>—</span></div>
+          </div>
+        </div>
+
+        <div class="itabs" role="tablist">
+          <button class="itab active" type="button" data-itab="physical">Physical</button>
+          <button class="itab" type="button" data-itab="config">Config</button>
+          <button class="itab" type="button" data-itab="cli">CLI</button>
+          <button class="itab" type="button" data-itab="info">Info</button>
+        </div>
+
+        <div class="itab-body" id="itab-physical">
+          <div class="section-eyebrow">Chassis Overview</div>
+          <div id="hwChassis" class="hw-chassis"></div>
+          <div class="hw-title-row">
+            <span class="section-eyebrow">Slots &amp; Modules</span>
+            <button id="hwPower" class="tiny-btn" type="button">Power</button>
+          </div>
+          <div id="hwSlots" class="hw-slots"></div>
+          <div class="section-eyebrow modules-eyebrow">Compatible Modules</div>
+          <div id="hwModules" class="hw-modules"></div>
+          <div id="hwMeta" class="hw-meta"></div>
+        </div>
+
+        <div class="itab-body hidden" id="itab-config">
+          <div class="section-eyebrow">Identity</div>
+          <label class="field">Hostname
+            <input id="cfgHostname" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+
+          <div class="section-eyebrow">Interface Configuration</div>
+          <label class="field">Interface
+            <select id="cfgIface"></select>
+          </label>
+          <div class="field-grid">
+            <label class="field">IPv4 address
+              <input id="cfgIp" type="text" placeholder="192.168.1.10" autocomplete="off" spellcheck="false" />
+            </label>
+            <label class="field">Subnet mask
+              <input id="cfgMask" type="text" placeholder="255.255.255.0" autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <div class="field-grid">
+            <label class="field">IPv6 address
+              <input id="cfgIpv6" type="text" placeholder="2001:db8::1" autocomplete="off" spellcheck="false" />
+            </label>
+            <label class="field">IPv6 prefix
+              <input id="cfgIpv6Prefix" type="number" min="0" max="128" placeholder="64" />
+            </label>
+          </div>
+          <label class="field" id="cfgGatewayRow">Default gateway
+            <input id="cfgGateway" type="text" placeholder="blank = unchanged" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="field-grid">
+            <label class="field" id="cfgVlanRow">Access VLAN
+              <input id="cfgVlan" type="number" min="1" max="4094" placeholder="1" />
+            </label>
+            <label class="field check-field">Admin state
+              <span class="check-line"><input id="cfgShutdown" type="checkbox" /> shut down interface</span>
+            </label>
+          </div>
+
+          <button id="cfgApply" class="btn btn-primary block" type="button">Apply configuration</button>
+          <pre id="cfgResult" class="cfg-result" hidden></pre>
+        </div>
+
+        <div class="itab-body hidden" id="itab-cli">
+          <div class="side-term">
+            <div class="side-term-head"><span id="devCliTarget">No device</span><span class="led-dim"></span></div>
+            <pre id="devCliOut"></pre>
+            <div class="term-input">
+              <span id="devCliPrompt"></span>
+              <input id="devCliCmd" type="text" autocomplete="off" spellcheck="false" disabled />
+            </div>
+          </div>
+          <button id="openConsoleBtn" class="btn block" type="button">Open in console panel</button>
+        </div>
+
+        <div class="itab-body hidden" id="itab-info">
+          <div id="infoBody" class="info-body"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ============================================================ STATUS BAR -->
+  <footer id="statusbar">
+    <span class="sb-item"><span class="led" id="statusDot"></span><span id="statusSimText">Simulation Ready</span></span>
+    <span class="sb-sep"></span>
+    <span class="sb-item" id="statusDevices">0 Devices</span>
+    <span class="sb-item" id="statusLinks">0 Links</span>
+    <span class="spacer"></span>
+    <button id="statusCapture" class="sb-btn" type="button">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M4 19V5h16v14z"/><path d="M8 15l2.5-4 2.5 2 2-3 3 5"/></svg>
+      Packet Capture
+    </button>
+  </footer>
+
+  <!-- ============================================================ MODALS -->
+  <div id="libraryModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Topology Library</div>
+          <div class="modal-sub">Saved in this browser · portable lab .pkt</div>
+        </div>
+        <button class="icon-btn" data-close="libraryModal" type="button">✕</button>
+      </div>
+      <div class="modal-body library-body">
+        <section class="lib-section">
+          <div class="section-eyebrow">Save current topology</div>
+          <div class="row">
+            <input id="topoName" class="grow" type="text" placeholder="Topology name" autocomplete="off" />
+            <button id="topoSaveBtn" class="btn btn-primary" type="button">Save</button>
+            <button id="topoDownloadBtn" class="btn" type="button">Download .pkt</button>
+          </div>
+          <div id="topoMsg" class="lib-msg"></div>
+        </section>
+        <section class="lib-section">
+          <div class="section-eyebrow">Saved topologies</div>
+          <ul id="topoList" class="topo-list"></ul>
+          <div class="row import-row">
+            <button id="topoImportBtn" class="btn" type="button">Import .pkt file...</button>
+            <input id="topoImportFile" type="file" accept=".pkt" hidden />
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="templatesModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Lab Templates</div>
+          <div class="modal-sub">Ready-made CCNA → CCIE scenarios. Loading replaces the current topology.</div>
+        </div>
+        <button class="icon-btn" data-close="templatesModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="templateList" class="template-list"><div class="muted">Loading templates...</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tutorModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">NetLab Tutor</div>
+          <div class="modal-sub">Diagnoses the live topology, then answers with IOS guidance.</div>
+        </div>
+        <button class="icon-btn" data-close="tutorModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <textarea id="tutorQ" rows="3" placeholder="Ask a question, e.g. why can't PC1 reach 192.168.2.10?"></textarea>
+        <div class="row tutor-actions">
+          <button id="tutorBtn" class="btn btn-primary" type="button">Ask Tutor</button>
+          <label class="ai-toggle"><input id="tutorUseAI" type="checkbox" /> use on-device model</label>
+          <button id="tutorLoadBtn" class="btn" type="button">Load model</button>
+          <span id="tutorAIStatus" class="muted"></span>
+        </div>
+        <pre id="tutorOut" class="tutor-out">Tutor output will appear here.</pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="pingModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card narrow">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">Reachability Test</div>
+          <div class="modal-sub">ICMP echoes injected into the simulation; frames land in the analyzer.</div>
+        </div>
+        <button class="icon-btn" data-close="pingModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <label class="field">Source
+          <select id="pingSrc"></select>
+        </label>
+        <label class="field">Destination IP
+          <input id="pingDst" type="text" placeholder="e.g. 192.168.1.20" autocomplete="off" />
+        </label>
+        <button id="pingRun" class="btn btn-primary block" type="button">Send 4 echoes</button>
+        <pre id="pingOut" class="ping-out"></pre>
+      </div>
+    </div>
+  </div>
+
+  <div id="aboutModal" class="modal hidden" aria-hidden="true">
+    <div class="modal-card narrow">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">About MAK-NetworkLab</div>
+          <div class="modal-sub">Learn · Simulate · Practice</div>
+        </div>
+        <button class="icon-btn" data-close="aboutModal" type="button">✕</button>
+      </div>
+      <div class="modal-body about-body">
+        <p>A browser-based network simulator for practising Cisco-style IOS configuration:
+          routing, switching, security, wireless and WAN behaviours are modelled on a
+          deterministic event engine.</p>
+        <ul>
+          <li>Topology editor with drag, cable validation and interface-aware links.</li>
+          <li>Per-device CLI, running-config and physical module simulation.</li>
+          <li>Packet analyzer with dissected frames, display filters and PCAP export.</li>
+          <li>Lab templates, grading checks and an on-device tutor.</li>
+        </ul>
+        <p class="muted">Packet capture is a software model derived from simulated events, not a live NIC capture.</p>
+        <div class="about-meta" id="aboutMeta"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="/static/tutor_ai.js?v=netlab5"></script>
+  <script src="/static/app.js?v=netlab9"></script>
+</body>
+</html>
