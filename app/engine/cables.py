@@ -63,6 +63,10 @@ def iface_kind(iface) -> str:
         return "fastethernet"
     if name.startswith("ethernet") or name.startswith("eth"):
         return "ethernet"
+    # Access points / WLCs expose their wired uplink under names like "Port0"
+    # or "Management" (see catalog profiles); treat those as Ethernet.
+    if name.startswith("port") or name.startswith("mgmt") or name.startswith("management"):
+        return "ethernet"
     if name.startswith("serial") or name.startswith("se"):
         return "serial"
     if name.startswith("console"):

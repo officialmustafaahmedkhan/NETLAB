@@ -448,7 +448,12 @@ def auto_link(body: AutoLinkIn, x_workspace: str | None = Header(default=None)):
             if best:
                 break
         if not best:
-            raise HTTPException(400, "No compatible available interfaces/cable type found between selected devices")
+            raise HTTPException(
+                400,
+                f"No compatible available interfaces/cable type found between "
+                f"{body.dev_a} and {body.dev_b}. Make sure both devices have a free "
+                f"port of a compatible type.",
+            )
         if_a, if_b, cable = best
         ln = w.net.connect(body.dev_a, if_a, body.dev_b, if_b, cable_type=cable)
         save_ws(x_workspace, w)
