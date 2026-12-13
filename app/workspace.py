@@ -245,7 +245,8 @@ class Workspace:
 class WorkspaceStore:
     def __init__(self) -> None:
         self._spaces: Dict[str, Workspace] = {}
-        self._lock = threading.Lock()
+        # RLock: reset() calls save() while holding the lock.
+        self._lock = threading.RLock()
         self._store = StateStore()
 
     def _key(self, wid: str) -> str:
@@ -254,34 +255,32 @@ class WorkspaceStore:
     def get(self, wid: str) -> Workspace:
         with self._lock:
             ws = self._spaces.get(wid)
-            if ws is None:
-                ws = Workspace()
-                snap = self._store.get(self._key(wid))
-                if isinstance(snap, dict) and snap.get("spec"):
-                    try:
-                        ws.restore(snap)
-                    except Exception:
-                        # corrupted/old snapshot; start fresh
-                        ws = Workspace()
-                self._spaces[wid] = ws
+            if ws is not None:
+                return ws
+            # Load BEFORE caching. If the shared store errors, let it propagate
+            # so we never cache (and later persist) a phantom empty workspace.
+            snap = self._store.get(self._key(wid))
+            ws = Workspace()
+            if isinstance(snap, dict) and snap.get("spec"):
+                try:
+                    ws.restore(snap)
+                except Exception:
+                    # corrupted/old snapshot; start fresh
+                    ws = Workspace()
+            self._spaces[wid] = ws
             return ws
 
     def save(self, wid: str, ws: Workspace) -> None:
         with self._lock:
             self._spaces[wid] = ws
-            try:
-                self._store.set(self._key(wid), ws.snapshot())
-            except Exception:
-                # in serverless without KV this may fail; local fallback already attempted
-                pass
+            # Propagate storage failures: callers surface a retryable 503 rather
+            # than reporting success for state that was never persisted.
+            self._store.set(self._key(wid), ws.snapshot())
 
     def reset(self, wid: str) -> Workspace:
         with self._lock:
             ws = Workspace()
             self._spaces[wid] = ws
-            try:
-                self._store.delete(self._key(wid))
-            except Exception:
-                pass
-            self.save(wid, ws)
+            # Overwrite with the empty snapshot (cheaper/safer than DEL + SET).
+            self._store.set(self._key(wid), ws.snapshot())
             return ws

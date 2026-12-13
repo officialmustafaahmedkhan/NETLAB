@@ -6,8 +6,8 @@ import asyncio
 import json
 import os
 
-from fastapi import FastAPI, Header, HTTPException
-from fastapi.responses import FileResponse, Response, StreamingResponse
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -16,6 +16,7 @@ from .engine import cables as cable_engine
 from .catalog import loader as catalog_loader
 from .catalog import modules as catalog_modules
 from .catalog import hardware as catalog_hardware
+from .storage import StorageUnavailable
 from .workspace import WorkspaceStore
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
@@ -24,18 +25,54 @@ app = FastAPI(title="NetSim", version="0.1.0")
 store = WorkspaceStore()
 
 
+# POST endpoints that are pure computations and never mutate the workspace.
+# Skipping persistence for them avoids pointless writes (and KV cost/latency).
+_READ_ONLY_POST = (
+    "/api/ping",
+    "/api/traceroute",
+    "/api/tutor",
+    "/api/lab/grade",
+    "/api/links/compatible",
+    "/api/wireless/scan",
+    "/api/wan/",
+)
+
+
+@app.exception_handler(StorageUnavailable)
+async def storage_unavailable_handler(request: Request, exc: StorageUnavailable):
+    return JSONResponse(
+        status_code=503,
+        content={
+            "detail": "Shared state store is unavailable; your changes may not have been saved. Please retry.",
+            "error": str(exc),
+        },
+    )
+
+
 @app.middleware("http")
 async def persist_workspace_state(request, call_next):
     response = await call_next(request)
     # Persist after mutating requests so serverless instances/cold starts can restore state.
-    if request.method not in ("GET", "HEAD", "OPTIONS"):
-        wid = request.headers.get("x-workspace", "default")
-        try:
-            wsobj = store._spaces.get(wid)
-            if wsobj is not None:
-                store.save(wid, wsobj)
-        except Exception:
-            pass
+    if request.method in ("GET", "HEAD", "OPTIONS"):
+        return response
+    if request.url.path.startswith(_READ_ONLY_POST):
+        return response
+    wid = request.headers.get("x-workspace", "default")
+    wsobj = store._spaces.get(wid)
+    if wsobj is None:
+        return response
+    try:
+        store.save(wid, wsobj)
+    except StorageUnavailable as exc:
+        # The mutation ran in memory but could not be persisted. Fail loudly so
+        # the client retries instead of believing unsaved state is durable.
+        return JSONResponse(
+            status_code=503,
+            content={
+                "detail": "Shared state store is unavailable; your changes were not saved. Please retry.",
+                "error": str(exc),
+            },
+        )
     return response
 
 
@@ -903,7 +940,14 @@ def wan_sr(body: SrIn):
 
 @app.get("/healthz")
 def healthz():
-    return {"status": "ok"}
+    info = {"status": "ok", "store": store._store.mode}
+    if not store._store.remote:
+        info["warning"] = (
+            "No shared KV store configured (KV_REST_API_URL/KV_REST_API_TOKEN or "
+            "UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN). On serverless hosts "
+            "state is ephemeral and requests can hit instances missing your topology."
+        )
+    return info
 
 
 @app.get("/")
