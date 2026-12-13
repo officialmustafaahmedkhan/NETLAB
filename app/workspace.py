@@ -254,19 +254,25 @@ class WorkspaceStore:
 
     def get(self, wid: str) -> Workspace:
         with self._lock:
-            ws = self._spaces.get(wid)
-            if ws is not None:
-                return ws
-            # Load BEFORE caching. If the shared store errors, let it propagate
-            # so we never cache (and later persist) a phantom empty workspace.
+            # File mode is single-process: the in-memory copy is authoritative.
+            if self._store.mode == "file":
+                ws = self._spaces.get(wid)
+                if ws is not None:
+                    return ws
+            # Shared store (REST or Redis): ALWAYS reload from it. A warm instance
+            # may still hold a copy cached before another instance added/removed a
+            # device; returning that stale copy is exactly what produced
+            # 404 "no such device" after a device was added on a different instance.
             snap = self._store.get(self._key(wid))
             ws = Workspace()
             if isinstance(snap, dict) and snap.get("spec"):
                 try:
                     ws.restore(snap)
                 except Exception:
-                    # corrupted/old snapshot; start fresh
-                    ws = Workspace()
+                    # Keep whatever restored successfully. Falling back to an empty
+                    # workspace here would look like a reset and could be persisted
+                    # over good data.
+                    pass
             self._spaces[wid] = ws
             return ws
 
