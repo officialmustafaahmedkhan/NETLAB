@@ -619,6 +619,27 @@
   }
 
   // ---------------------------------------------------------- mouse input
+  // Coalesce the expensive DOM rebuilds (link SVG + minimap) to one per
+  // animation frame. Pointer events can fire faster than the screen refreshes;
+  // rebuilding on every event made dragging/panning feel laggy.
+  let dragVisualsFrame = 0;
+  let panVisualsFrame = 0;
+  function scheduleDragVisuals() {
+    if (dragVisualsFrame) return;
+    dragVisualsFrame = requestAnimationFrame(() => {
+      dragVisualsFrame = 0;
+      renderLinks();
+      renderMinimap();
+    });
+  }
+  function schedulePanVisuals() {
+    if (panVisualsFrame) return;
+    panVisualsFrame = requestAnimationFrame(() => {
+      panVisualsFrame = 0;
+      applyView();
+    });
+  }
+
   function startNodeDrag(e, d, el) {
     if (e.button !== 0 || mode !== "select") return;
     e.preventDefault();
@@ -648,8 +669,7 @@
       dragNode.d.position.y = Math.max(10, dragNode.start.oy + dy);
       dragNode.el.style.left = dragNode.d.position.x + "px";
       dragNode.el.style.top = dragNode.d.position.y + "px";
-      renderLinks();
-      renderMinimap();
+      scheduleDragVisuals();
       return;
     }
     if (panState) {
@@ -658,7 +678,7 @@
       if (Math.abs(dx) + Math.abs(dy) > 3) panState.moved = true;
       view.x = panState.vx + dx;
       view.y = panState.vy + dy;
-      applyView();
+      schedulePanVisuals();
     }
   }
 
