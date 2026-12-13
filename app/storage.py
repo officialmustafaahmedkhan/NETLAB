@@ -3,23 +3,38 @@
 import json
 import os
 import tempfile
+import time
 from pathlib import Path
 from typing import Any, Optional
-from urllib import request, error
+from urllib import request
+
+
+class StorageUnavailable(RuntimeError):
+    """The configured shared state store (Vercel KV / Upstash Redis) is down.
+
+    Raised instead of silently returning an empty result: on serverless hosts a
+    "missing" state looks like a brand-new empty workspace, and the next write
+    would then clobber real data. Callers must surface this as a retryable error.
+    """
 
 
 class StateStore:
     """Small key-value state store for serverless deployments.
 
-    Priority:
-    1. Vercel KV / Upstash Redis REST (KV_REST_API_URL + KV_REST_API_TOKEN,
-       or UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN)
-    2. Local JSON file fallback (ephemeral on Vercel, persistent locally)
+    Modes:
+    1. Vercel KV / Upstash Redis REST (KV_REST_API_URL + KV_REST_API_TOKEN, or
+       UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN). This is the only mode
+       that is safe on multi-instance / serverless hosts such as Vercel.
+    2. Local JSON file fallback (persistent locally; ephemeral per-instance on
+       Vercel, so it must not be relied on there).
+
+    When mode 1 is configured, any I/O failure raises :class:`StorageUnavailable`
+    instead of quietly degrading to mode 2 (which is invisible across instances).
 
     Values are JSON-serializable dicts.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, *, attempts: int = 3, backoff: float = 0.15) -> None:
         self.kv_url = (
             os.environ.get("KV_REST_API_URL")
             or os.environ.get("UPSTASH_REDIS_REST_URL")
@@ -33,25 +48,61 @@ class StateStore:
         base = os.environ.get("NETLAB_STATE_DIR") or os.path.join(tempfile.gettempdir(), "netlab-state")
         self.file_root = Path(base)
         self.file_root.mkdir(parents=True, exist_ok=True)
+        self.attempts = max(1, attempts)
+        self.backoff = max(0.0, backoff)
 
     @property
     def remote(self) -> bool:
         return bool(self.kv_url and self.kv_token)
 
+    @property
+    def mode(self) -> str:
+        return "remote" if self.remote else "file"
+
+    # ---------------------------------------------------------------- internals
     def _file_path(self, key: str) -> Path:
         safe = "".join(ch if ch.isalnum() or ch in ("-", "_", ".") else "_" for ch in key)
         return self.file_root / f"{safe}.json"
 
+    def _request(self, method: str, path: str, *, data: bytes | None = None) -> dict:
+        """Issue one Upstash REST call.
+
+        Path style: ``GET /get/{key}``, ``POST /set/{key}`` (value in body),
+        ``GET /del/{key}``. Upstash returns ``{"result": ...}`` on success and
+        ``{"error": ...}`` on command failure.
+        """
+        req = request.Request(
+            f"{self.kv_url}/{path.lstrip('/')}",
+            data=data,
+            headers={"Authorization": f"Bearer {self.kv_token}"},
+            method=method,
+        )
+        with request.urlopen(req, timeout=10) as resp:
+            raw = resp.read().decode("utf-8", "replace")
+        payload: Any = json.loads(raw) if raw else {}
+        if isinstance(payload, dict) and payload.get("error"):
+            # A command/auth error is definitive; retrying will not help.
+            raise StorageUnavailable(str(payload["error"]))
+        return payload if isinstance(payload, dict) else {"result": payload}
+
+    def _retry(self, fn):
+        last: Exception | None = None
+        for attempt in range(self.attempts):
+            try:
+                return fn()
+            except StorageUnavailable:
+                raise
+            except Exception as exc:  # noqa: BLE001 - network / HTTP / parse
+                last = exc
+                if attempt + 1 < self.attempts and self.backoff:
+                    time.sleep(self.backoff * (attempt + 1))
+        raise StorageUnavailable(str(last) if last else "state store unavailable") from last
+
+    # ---------------------------------------------------------------- public API
     def get(self, key: str) -> Optional[dict]:
         if self.remote:
-            try:
-                req = request.Request(
-                    f"{self.kv_url}/get/{key}",
-                    headers={"Authorization": f"Bearer {self.kv_token}"},
-                    method="GET",
-                )
-                with request.urlopen(req, timeout=10) as resp:
-                    payload = json.loads(resp.read().decode("utf-8"))
+            def _do() -> Optional[dict]:
+                payload = self._request("GET", f"get/{key}")
                 result = payload.get("result")
                 if result is None:
                     return None
@@ -60,9 +111,7 @@ class StateStore:
                 if isinstance(result, dict):
                     return result
                 return None
-            except Exception:
-                # Fall back to file/local behavior on transient remote errors.
-                pass
+            return self._retry(_do)
         p = self._file_path(key)
         if not p.exists():
             return None
@@ -72,37 +121,22 @@ class StateStore:
             return None
 
     def set(self, key: str, value: dict) -> None:
-        data = json.dumps(value, separators=(",", ":"), ensure_ascii=False)
+        data = json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         if self.remote:
-            req = request.Request(
-                f"{self.kv_url}/set/{key}",
-                data=data.encode("utf-8"),
-                headers={
-                    "Authorization": f"Bearer {self.kv_token}",
-                },
-                method="POST",
-            )
-            try:
-                with request.urlopen(req, timeout=10):
-                    return
-            except Exception:
-                # fall through to file fallback
-                pass
-        p = self._file_path(key)
-        p.write_text(data, encoding="utf-8")
+            def _do() -> bool:
+                self._request("POST", f"set/{key}", data=data)
+                return True
+            self._retry(_do)
+            return
+        self._file_path(key).write_text(data.decode("utf-8"), encoding="utf-8")
 
     def delete(self, key: str) -> None:
         if self.remote:
-            try:
-                req = request.Request(
-                    f"{self.kv_url}/del/{key}",
-                    headers={"Authorization": f"Bearer {self.kv_token}"},
-                    method="POST",
-                )
-                with request.urlopen(req, timeout=10):
-                    return
-            except Exception:
-                pass
+            def _do() -> bool:
+                self._request("GET", f"del/{key}")
+                return True
+            self._retry(_do)
+            return
         p = self._file_path(key)
         if p.exists():
             p.unlink()

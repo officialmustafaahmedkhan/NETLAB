@@ -83,11 +83,17 @@
   const SVGNS = "http://www.w3.org/2000/svg";
 
   async function api(method, path, body, retried=false, silent=false) {
-    const res = await fetch("/api" + path, {
+    const doFetch = () => fetch("/api" + path, {
       method,
       headers: { "Content-Type": "application/json", "X-Workspace": WID },
       body: body ? JSON.stringify(body) : undefined,
     });
+    let res = await doFetch();
+    // A 503 means the shared state store had a transient hiccup; retry reads once.
+    if (res.status === 503 && (method || "GET").toUpperCase() === "GET") {
+      await new Promise((r) => setTimeout(r, 350));
+      res = await doFetch();
+    }
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: res.statusText }));
       const detail = typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || err);
