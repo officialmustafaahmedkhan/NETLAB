@@ -275,7 +275,7 @@
   function firstFreeInterface(name) {
     const d = deviceByName(name);
     if (!d) return null;
-    const free = (d.interfaces || []).find((i) => !i.connected);
+    const free = (d.interfaces || []).find((i) => !i.connected && !i.parent);
     return free ? free.name : null;
   }
 
@@ -982,7 +982,7 @@
     const dev = deviceByName(d.name);
     if (!dev) return;
     if (!linkFirst) {
-      const free = (dev.interfaces || []).filter((i) => !i.connected);
+      const free = (dev.interfaces || []).filter((i) => !i.connected && !i.parent);
       if (!free.length) {
         toast(`${d.name} has no free interfaces.`, "err");
         return;

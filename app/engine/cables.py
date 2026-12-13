@@ -111,6 +111,8 @@ def device_supports_wireless(dev) -> bool:
 
 
 def can_pair(cable_type: str, a_dev, a_iface, b_dev, b_iface) -> Tuple[bool, str]:
+    if getattr(a_iface, "parent", None) is not None or getattr(b_iface, "parent", None) is not None:
+        return False, "Subinterfaces cannot be cabled; connect the physical parent interface"
     ak = iface_kind(a_iface)
     bk = iface_kind(b_iface)
     a_fiber = is_fiber(ak, a_iface)

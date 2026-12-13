@@ -170,7 +170,7 @@ class Workspace:
                 "profile_id": getattr(d, "profile_id", None),
                 "model": getattr(d, "model", None),
                 "display_name": getattr(d, "display_name", None),
-                "ports": len(d.interfaces),
+                "ports": len([i for i in d.interfaces.values() if getattr(i, "parent", None) is None]),
                 "powered_on": bool(getattr(d, "powered_on", True)),
                 "slots": getattr(d, "slots", []),
                 **self.positions.get(d.name, {"x": 0, "y": 0}),

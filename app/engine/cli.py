@@ -321,6 +321,8 @@ class CLISession:
             name = " ".join(parts[1:])
             iface = self.device.get_interface(name)
             if iface is None:
+                iface = self._ensure_subinterface(name)
+            if iface is None:
                 raise ValueError(f"Invalid interface {name}")
             self.iface = iface
             self.mode = CONFIG_IF
@@ -330,6 +332,30 @@ class CLISession:
         if cmd == "no":
             return self._config_no(parts)
         return "% Invalid input - type ? for a list of commands"
+
+    def _ensure_subinterface(self, raw_name):
+        """Create a router subinterface like GigabitEthernet0/0.10 on demand."""
+        if not isinstance(self.device, Router):
+            return None
+        compact = raw_name.replace(" ", "")
+        if "." not in compact:
+            return None
+        base_part, sub_part = compact.rsplit(".", 1)
+        if not sub_part.isdigit():
+            return None
+        number = int(sub_part)
+        if not 1 <= number <= 4094:
+            raise ValueError("Subinterface number must be between 1 and 4094")
+        base = self.device.get_interface(base_part)
+        if base is None or getattr(base, "parent", None) is not None:
+            return None
+        name = f"{base.name}.{number}"
+        existing = self.device.interfaces.get(name)
+        if existing is not None:
+            return existing
+        # Subinterfaces are administratively up by default in IOS; the parent
+        # still has to be brought up with `no shutdown`.
+        return self.device.add_interface(name, parent=base.name, enabled=True)
 
     def _config_vlan(self, parts):
         cmd = _match(parts[0], "name", "no", "state", "mtu", "shutdown")
@@ -895,7 +921,15 @@ class CLISession:
     def _config_if(self, parts):
         cmd = _match(parts[0], "ip", "ipv6", "no", "shutdown", "switchport",
                      "standby", "vrrp", "channel-group",
-                     "zone-member", "dot1x", "authentication")
+                     "zone-member", "dot1x", "authentication",
+                     "encapsulation", "interface")
+        if cmd == "interface":
+            # IOS allows picking another interface directly from config-if.
+            self.iface = None
+            self.mode = CONFIG
+            return self._config(parts)
+        if cmd == "encapsulation":
+            return self._encapsulation(parts)
         if cmd == "zone-member":
             self._require_router("zone-member")
             # zone-member security <zone>
@@ -975,7 +1009,7 @@ class CLISession:
             self.iface.enabled = False
             return ""
         if cmd == "no" and len(parts) >= 2:
-            sub = _match(parts[1], "shutdown", "ip")
+            sub = _match(parts[1], "shutdown", "ip", "encapsulation")
             if sub == "shutdown":
                 self.iface.enabled = True
                 return ""
@@ -983,9 +1017,26 @@ class CLISession:
                 self.iface.ip = None
                 self.iface.prefix = None
                 return ""
+            if sub == "encapsulation" and getattr(self.iface, "parent", None) is not None:
+                self.iface.dot1q_vlan = None
+                self.iface.dot1q_native = False
+                return ""
         if cmd == "switchport":
             return self._switchport(parts)
         return "% Invalid input - type ? for a list of commands"
+
+    def _encapsulation(self, parts):
+        """encapsulation dot1Q <vlan> [native] on a router subinterface."""
+        if not isinstance(self.device, Router) or self.iface is None or getattr(self.iface, "parent", None) is None:
+            raise ValueError("encapsulation dot1Q is only valid on a router subinterface")
+        if len(parts) < 3 or _match(parts[1], "dot1q") != "dot1q" or not parts[2].isdigit():
+            raise ValueError("Incomplete command: encapsulation dot1Q <vlan> [native]")
+        vlan = int(parts[2])
+        if not 1 <= vlan <= 4094:
+            raise ValueError("VLAN id must be between 1 and 4094")
+        self.iface.dot1q_vlan = vlan
+        self.iface.dot1q_native = any(_match(t, "native") == "native" for t in parts[3:])
+        return ""
 
     def _switchport(self, parts):
         if not isinstance(self.device, Switch):
@@ -1567,6 +1618,9 @@ class CLISession:
                 lines.append("!")
         for i in dev.interfaces.values():
             lines.append(f"interface {i.name}")
+            if getattr(i, "parent", None) is not None and i.dot1q_vlan is not None:
+                native = " native" if i.dot1q_native else ""
+                lines.append(f" encapsulation dot1Q {i.dot1q_vlan}{native}")
             if isinstance(dev, Switch):
                 if i.mode == "trunk":
                     lines.append(" switchport mode trunk")
@@ -1640,6 +1694,9 @@ class CLISession:
                 cmds.append("exit")
         for i in dev.interfaces.values():
             cmds.append(f"interface {i.name}")
+            if getattr(i, "parent", None) is not None and i.dot1q_vlan is not None:
+                native = " native" if i.dot1q_native else ""
+                cmds.append(f"encapsulation dot1Q {i.dot1q_vlan}{native}")
             if isinstance(dev, Switch):
                 if i.mode == "trunk":
                     cmds.append("switchport mode trunk")

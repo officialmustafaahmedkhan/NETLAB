@@ -397,7 +397,7 @@ def compatible_interfaces(body: CompatIn, x_workspace: str | None = Header(defau
         options = []
         requested = cable_engine.normalize_cable_type(body.cable_type)
         for b_if in b.interfaces.values():
-            if b_if.link is not None:
+            if b_if.link is not None or getattr(b_if, "parent", None) is not None:
                 continue
             cable = requested
             if requested == "auto":
@@ -432,8 +432,8 @@ def auto_link(body: AutoLinkIn, x_workspace: str | None = Header(default=None)):
             k = cable_engine.iface_kind(iface)
             pref = 0 if cable_engine.is_ethernet_family(k) or cable_engine.is_fiber(k, iface) else 1
             return (pref, iface.name)
-        for a_if in sorted([i for i in a.interfaces.values() if i.link is None], key=score):
-            for b_if in sorted([i for i in b.interfaces.values() if i.link is None], key=score):
+        for a_if in sorted([i for i in a.interfaces.values() if i.link is None and getattr(i, "parent", None) is None], key=score):
+            for b_if in sorted([i for i in b.interfaces.values() if i.link is None and getattr(i, "parent", None) is None], key=score):
                 cable = requested
                 if requested == "auto":
                     cable = cable_engine.choose_auto_cable(a, a_if, b, b_if)

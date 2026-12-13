@@ -74,6 +74,8 @@ _NO_IF = n("Negate a command / restore defaults", children={
     "ip": n("Remove IP configuration", children={
         "address": n("Remove the interface IP address", children=_cr()),
     }),
+    "encapsulation": n("Remove 802.1Q encapsulation", kinds=["router"], children={
+        "dot1q": n("Clear the subinterface VLAN tag", children=_cr())}),
 })
 
 _SWITCHPORT = n("Configure switching characteristics", kinds=["switch"], children={
@@ -287,6 +289,12 @@ _CONFIG_IF_TREE = {
         "address": n("Set an IPv6 address", children={
             ARG: n("IPv6 address/prefix", meta="X:X:X:X::X/<len>", children=_cr())})}),
     "shutdown": n("Administratively disable the interface", children=_cr()),
+    "interface": n("Select another interface to configure", children={
+        ARG: n("Interface name", meta="name", dynamic="interfaces", children=_cr())}),
+    "encapsulation": n("802.1Q encapsulation (router subinterfaces)", kinds=["router"], children={
+        "dot1q": n("IEEE 802.1Q VLAN tagging", children={
+            ARG: n("VLAN id", meta="1-4094", children={
+                "native": n("This is the native (untagged) VLAN", children=_cr())})})}),
     "no": _NO_IF,
     "switchport": _SWITCHPORT,
     "standby": n("HSRP first-hop redundancy", kinds=["router"], children={

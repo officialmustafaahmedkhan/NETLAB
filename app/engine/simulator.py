@@ -422,16 +422,27 @@ class Network:
         queue: deque,
         ctx: dict,
     ) -> None:
-        if not out_iface.is_up:
+        tx_iface = out_iface
+        if getattr(out_iface, "parent", None) is not None:
+            # Subinterfaces share the parent's cable; tag (or leave untagged for
+            # native VLAN) on the way out.
+            parent = out_iface.device.interfaces.get(out_iface.parent) if out_iface.device else None
+            if parent is None:
+                return
+            if out_iface.dot1q_vlan is not None:
+                frame = copy.copy(frame)
+                frame.vlan = None if out_iface.dot1q_native else out_iface.dot1q_vlan
+            tx_iface = parent
+        if not tx_iface.is_up:
             return
-        peer = out_iface.peer()
+        peer = tx_iface.peer()
         if peer is None or not peer.is_up:
             return
         ctx["step"][0] += 1
         capture.append(
             CaptureEntry(
                 step=ctx["step"][0],
-                src_device=out_iface.device.name,
+                src_device=tx_iface.device.name,
                 src_interface=out_iface.name,
                 dst_device=peer.device.name,
                 dst_interface=peer.name,
@@ -715,6 +726,21 @@ class Network:
 
     # ----------------------------------------------------------------- router
     def _router_process(self, rt: Router, iface: Interface, frame: Frame, capture, queue, ctx):
+        # Router-on-a-stick: map an arriving tagged frame to the matching
+        # subinterface; untagged frames go to the native-VLAN subinterface.
+        if getattr(iface, "parent", None) is None:
+            subs = [i for i in rt.interfaces.values() if getattr(i, "parent", None) == iface.name]
+            if subs:
+                if frame.vlan is not None:
+                    child = next((i for i in subs if i.dot1q_vlan == frame.vlan and not i.dot1q_native), None)
+                    if child is None:
+                        return  # no subinterface for this VLAN
+                else:
+                    child = next((i for i in subs if i.dot1q_native), None)
+                if child is not None:
+                    if not child.is_up:
+                        return
+                    iface = child
         hsrp_vmacs = self._active_hsrp_vmacs(rt, iface)
         accept_mac = frame.dst_mac == iface.mac or frame.dst_mac in hsrp_vmacs
         if not (frame.is_broadcast() or accept_mac):

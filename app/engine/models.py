@@ -68,6 +68,10 @@ class Interface:
     dot1x_authorized: bool = False  # supplicant has authenticated
     # --- Phase 10 security (router L3) ---
     zone: Optional[str] = None  # zone-based firewall membership
+    # --- Router-on-a-stick subinterfaces ---
+    parent: Optional[str] = None  # physical interface name this subinterface rides on
+    dot1q_vlan: Optional[int] = None  # 802.1Q VLAN tag (None when not yet set)
+    dot1q_native: bool = False  # treat untagged frames on the parent as this VLAN
     link: Optional["Link"] = field(default=None, repr=False)
     device: Optional["Device"] = field(default=None, repr=False)
 
@@ -97,6 +101,12 @@ class Interface:
             return False
         if self.device is not None and getattr(self.device, "powered_on", True) is False:
             return False
+        if self.parent is not None:
+            # A subinterface has no cable of its own; it follows its parent and
+            # only comes up once 802.1Q encapsulation has been configured.
+            parent = self.device.interfaces.get(self.parent) if self.device else None
+            return bool(self.enabled and self.dot1q_vlan is not None
+                        and parent is not None and parent.is_up)
         return self.enabled and self.link is not None and self.link.is_up
 
     @property
@@ -188,6 +198,9 @@ class Device:
                     "stp_state": i.stp_state,
                     "up": i.is_up,
                     "connected": i.link is not None,
+                    "parent": i.parent,
+                    "dot1q_vlan": i.dot1q_vlan,
+                    "dot1q_native": i.dot1q_native,
                 }
                 for i in self.interfaces.values()
             ],
