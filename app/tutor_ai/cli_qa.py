@@ -27,6 +27,7 @@ _MODE_LABEL = {
     clihelp.CONFIG_DHCP: ("DHCP-pool configuration mode", "Router(dhcp-config)#"),
     clihelp.CONFIG_ROUTER: ("router configuration mode", "Router(config-router)#"),
     clihelp.CONFIG_ACL: ("ACL configuration mode", "Router(config-acl)#"),
+    clihelp.CONFIG_VLAN: ("VLAN configuration mode", "Switch(config-vlan)#"),
 }
 
 

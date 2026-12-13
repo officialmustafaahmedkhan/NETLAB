@@ -21,6 +21,7 @@ from typing import Dict, List, Optional
 # CLI modes (kept identical to cli.py).
 USER, PRIV, CONFIG, CONFIG_IF = "user", "priv", "config", "config-if"
 CONFIG_DHCP, CONFIG_ROUTER, CONFIG_ACL = "config-dhcp", "config-router", "config-acl"
+CONFIG_VLAN = "config-vlan"
 
 # Sentinel child keys.
 ARG = "__arg__"  # a variable argument slot (e.g. an IP address)
@@ -382,7 +383,7 @@ SPEC: Dict[str, Dict[str, Node]] = {
                 "rapid-pvst": n("Rapid PVST+", children=_cr())}),
             "vlan": n("Per-VLAN tuning", children=_cr())}),
         "vlan": n("Create/configure a VLAN", kinds=["switch"], children={
-            ARG: n("VLAN id", meta="1-4094", children=_cr())}),
+            ARG: n("VLAN id or list (e.g. 10, 10,20, 10-12)", meta="1-4094", children=_cr())}),
         "router": n("Enable a routing process", kinds=["router"], children={
             "ospf": n("Open Shortest Path First", children={
                 ARG: n("Process id", meta="1-65535", children=_cr())}),
@@ -446,6 +447,18 @@ SPEC: Dict[str, Dict[str, Node]] = {
         "deny": n("Specify packets to reject", children=dict(_ACL_MATCH)),
         "exit": n("Leave ACL config", children=_cr()),
     },
+    CONFIG_VLAN: {
+        "name": n("Set the VLAN name", children={
+            ARG: n("VLAN name", meta="WORD", children=_cr())}),
+        "state": n("Set the VLAN operational state", children={
+            "active": n("VLAN is active", children=_cr()),
+            "suspend": n("VLAN is suspended", children=_cr())}),
+        "no": n("Revert a VLAN setting", children={
+            "name": n("Restore the default VLANxxxx name", children=_cr())}),
+        "mtu": n("Set the VLAN MTU", children={
+            ARG: n("MTU size", meta="1500-9216", children=_cr())}),
+        "exit": n("Leave VLAN config", children=_cr()),
+    },
 }
 
 # Always-available navigation commands (added to every mode listing).
@@ -455,6 +468,7 @@ _NAV = {
     CONFIG_DHCP: {"exit": "Leave pool config", "end": "Return to privileged mode"},
     CONFIG_ROUTER: {"exit": "Leave router config", "end": "Return to privileged mode"},
     CONFIG_ACL: {"exit": "Leave ACL config", "end": "Return to privileged mode"},
+    CONFIG_VLAN: {"exit": "Leave VLAN config", "end": "Return to privileged mode"},
 }
 
 

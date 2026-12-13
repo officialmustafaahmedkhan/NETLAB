@@ -23,6 +23,7 @@ USER, PRIV, CONFIG, CONFIG_IF = "user", "priv", "config", "config-if"
 CONFIG_DHCP, CONFIG_ROUTER = "config-dhcp", "config-router"
 CONFIG_ACL = "config-acl"
 CONFIG_LINE = "config-line"
+CONFIG_VLAN = "config-vlan"
 
 
 def _is_ipv4(token: str) -> bool:
@@ -109,6 +110,7 @@ class CLISession:
         self.acl_name = None  # selected ACL in config-acl
         self.router_proto = "ospf"  # protocol of the current config-router block
         self.line_id = None  # selected line in config-line (e.g. 'vty 0 4')
+        self.vlan_ids: list = []  # VLANs selected in config-vlan
 
     # --------------------------------------------------------------- prompt
     @property
@@ -132,6 +134,8 @@ class CLISession:
             return f"{h}(config-{tag}-nacl)#"
         if self.mode == CONFIG_LINE:
             return f"{h}(config-line)#"
+        if self.mode == CONFIG_VLAN:
+            return f"{h}(config-vlan)#"
         return f"{h}#"
 
     def export_state(self) -> dict:
@@ -142,11 +146,12 @@ class CLISession:
             "acl_name": self.acl_name,
             "router_proto": self.router_proto,
             "line_id": self.line_id,
+            "vlan_ids": list(self.vlan_ids),
         }
 
     def import_state(self, state: dict) -> None:
         mode = state.get("mode")
-        if mode in {USER, PRIV, CONFIG, CONFIG_IF, CONFIG_DHCP, CONFIG_ROUTER, CONFIG_ACL, CONFIG_LINE}:
+        if mode in {USER, PRIV, CONFIG, CONFIG_IF, CONFIG_DHCP, CONFIG_ROUTER, CONFIG_ACL, CONFIG_LINE, CONFIG_VLAN}:
             self.mode = mode
         iface_name = state.get("iface")
         self.iface = self.device.interfaces.get(iface_name) if iface_name else None
@@ -154,6 +159,7 @@ class CLISession:
         self.acl_name = state.get("acl_name")
         self.router_proto = state.get("router_proto", "ospf")
         self.line_id = state.get("line_id")
+        self.vlan_ids = [int(v) for v in state.get("vlan_ids", [])]
         # sanity: if referenced objects missing, fall back safely
         if self.mode == CONFIG_IF and self.iface is None:
             self.mode = CONFIG
@@ -166,6 +172,9 @@ class CLISession:
         if self.mode == CONFIG_LINE and (not self.line_id or not isinstance(getattr(self.device, "vty_lines", None), dict) or self.line_id not in self.device.vty_lines):
             self.mode = CONFIG
             self.line_id = None
+        if self.mode == CONFIG_VLAN and not all(v in getattr(self.device, "vlans", {}) for v in self.vlan_ids):
+            self.mode = CONFIG
+            self.vlan_ids = []
 
     # --------------------------------------------------------------- execute
     def execute(self, line: str) -> str:
@@ -182,7 +191,7 @@ class CLISession:
         parts = line.split()
         head = parts[0].lower()
 
-        _config_modes = (CONFIG, CONFIG_IF, CONFIG_DHCP, CONFIG_ROUTER, CONFIG_ACL, CONFIG_LINE)
+        _config_modes = (CONFIG, CONFIG_IF, CONFIG_DHCP, CONFIG_ROUTER, CONFIG_ACL, CONFIG_LINE, CONFIG_VLAN)
         # universal navigation
         if head in ("exit", "quit"):
             return self._exit()
@@ -192,6 +201,7 @@ class CLISession:
             self.pool = None
             self.acl_name = None
             self.line_id = None
+            self.vlan_ids = []
             return ""
         if head == "help":
             return ("Context help: type '?' on its own to list commands, or "
@@ -214,18 +224,21 @@ class CLISession:
                 return self._config_acl(parts)
             if self.mode == CONFIG_LINE:
                 return self._config_line(parts)
+            if self.mode == CONFIG_VLAN:
+                return self._config_vlan(parts)
         except ValueError as exc:
             return f"% {exc}"
         return "% Invalid input - type ? for a list of commands"
 
     # ----------------------------------------------------------------- modes
     def _exit(self) -> str:
-        if self.mode in (CONFIG_IF, CONFIG_DHCP, CONFIG_ROUTER, CONFIG_ACL, CONFIG_LINE):
+        if self.mode in (CONFIG_IF, CONFIG_DHCP, CONFIG_ROUTER, CONFIG_ACL, CONFIG_LINE, CONFIG_VLAN):
             self.mode = CONFIG
             self.iface = None
             self.pool = None
             self.acl_name = None
             self.line_id = None
+            self.vlan_ids = []
         elif self.mode == CONFIG:
             self.mode = PRIV
         elif self.mode == PRIV:
@@ -281,9 +294,17 @@ class CLISession:
         if cmd == "vlan":
             if not isinstance(self.device, Switch):
                 raise ValueError("vlan database only valid on a switch")
-            if len(parts) < 2 or not parts[1].isdigit():
+            if len(parts) < 2:
                 raise ValueError("Incomplete command")
-            self.device.vlans.setdefault(int(parts[1]), f"VLAN{int(parts[1]):04d}")
+            ids = _expand_vlan_list(parts[1])
+            if not ids:
+                raise ValueError("Incomplete command")
+            for vid in ids:
+                if not 1 <= vid <= 4094:
+                    raise ValueError(f"VLAN id {vid} out of range (1-4094)")
+                self.device.vlans.setdefault(vid, f"VLAN{vid:04d}")
+            self.vlan_ids = ids
+            self.mode = CONFIG_VLAN
             return ""
         if cmd == "router":
             return self._router_proto(parts)
@@ -309,6 +330,42 @@ class CLISession:
         if cmd == "no":
             return self._config_no(parts)
         return "% Invalid input - type ? for a list of commands"
+
+    def _config_vlan(self, parts):
+        cmd = _match(parts[0], "name", "no", "state", "mtu", "shutdown")
+        if cmd == "name":
+            if len(parts) < 2:
+                raise ValueError("Incomplete command")
+            name = " ".join(parts[1:])[:32]
+            for vid in self.vlan_ids:
+                self.device.vlans[vid] = name
+            return ""
+        if cmd == "no":
+            if len(parts) >= 2 and _match(parts[1], "name") == "name":
+                for vid in self.vlan_ids:
+                    self.device.vlans[vid] = f"VLAN{vid:04d}"
+                return ""
+            if len(parts) >= 2 and _match(parts[1], "shutdown") == "shutdown":
+                return ""
+            raise ValueError("Incomplete command")
+        if cmd == "mtu":
+            if len(parts) < 2 or not parts[1].isdigit():
+                raise ValueError("Incomplete command")
+            if not 1500 <= int(parts[1]) <= 9216:
+                raise ValueError("MTU must be between 1500 and 9216")
+            return ""
+        if cmd == "shutdown":
+            return ""
+        if cmd == "state":
+            if len(parts) >= 2 and _match(parts[1], "active", "suspend") in ("active", "suspend"):
+                return ""
+            raise ValueError("Incomplete command")
+        # IOS lets you type a global/config command from a submode (this is how
+        # `vlan 10` followed directly by `interface ...` works); drop back to
+        # global config and run it there instead of rejecting it.
+        self.mode = CONFIG
+        self.vlan_ids = []
+        return self._config(parts)
 
     def _config_ip(self, parts):
         if len(parts) >= 3 and _match(parts[1], "default-gateway") == "default-gateway":
@@ -1499,6 +1556,15 @@ class CLISession:
             lines.append("spanning-tree mode rapid-pvst")
         if isinstance(dev, Switch) and dev.bridge_priority != 32768:
             lines.append(f"spanning-tree vlan 1 priority {dev.bridge_priority}")
+        if isinstance(dev, Switch):
+            for vid in sorted(dev.vlans):
+                if vid == 1:
+                    continue
+                lines.append(f"vlan {vid}")
+                name = dev.vlans[vid]
+                if name and name != f"VLAN{vid:04d}":
+                    lines.append(f" name {name}")
+                lines.append("!")
         for i in dev.interfaces.values():
             lines.append(f"interface {i.name}")
             if isinstance(dev, Switch):
@@ -1563,6 +1629,15 @@ class CLISession:
             cmds.append("spanning-tree mode rapid-pvst")
         if isinstance(dev, Switch) and dev.bridge_priority != 32768:
             cmds.append(f"spanning-tree vlan 1 priority {dev.bridge_priority}")
+        if isinstance(dev, Switch):
+            for vid in sorted(dev.vlans):
+                if vid == 1:
+                    continue
+                cmds.append(f"vlan {vid}")
+                name = dev.vlans[vid]
+                if name and name != f"VLAN{vid:04d}":
+                    cmds.append(f"name {name}")
+                cmds.append("exit")
         for i in dev.interfaces.values():
             cmds.append(f"interface {i.name}")
             if isinstance(dev, Switch):
