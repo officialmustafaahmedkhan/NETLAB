@@ -1,6 +1,7 @@
 ﻿from __future__ import annotations
 
 import threading
+import uuid
 from typing import Dict, Optional
 
 from .engine import Network, wireless
@@ -245,12 +246,29 @@ class Workspace:
 class WorkspaceStore:
     def __init__(self) -> None:
         self._spaces: Dict[str, Workspace] = {}
+        # Version of the snapshot each cached workspace was built from. Lets a
+        # warm instance reuse its parsed copy when nothing changed elsewhere,
+        # instead of rebuilding the whole topology on every request.
+        self._revs: Dict[str, object] = {}
         # RLock: reset() calls save() while holding the lock.
         self._lock = threading.RLock()
         self._store = StateStore()
 
     def _key(self, wid: str) -> str:
         return f"netlab:workspace:{wid}"
+
+    @staticmethod
+    def _build(snap) -> Workspace:
+        ws = Workspace()
+        if isinstance(snap, dict) and snap.get("spec"):
+            try:
+                ws.restore(snap)
+            except Exception:
+                # Keep whatever restored successfully. Falling back to an empty
+                # workspace here would look like a reset and could be persisted
+                # over good data.
+                pass
+        return ws
 
     def get(self, wid: str) -> Workspace:
         with self._lock:
@@ -259,34 +277,46 @@ class WorkspaceStore:
                 ws = self._spaces.get(wid)
                 if ws is not None:
                     return ws
-            # Shared store (REST or Redis): ALWAYS reload from it. A warm instance
-            # may still hold a copy cached before another instance added/removed a
-            # device; returning that stale copy is exactly what produced
-            # 404 "no such device" after a device was added on a different instance.
-            snap = self._store.get(self._key(wid))
-            ws = Workspace()
-            if isinstance(snap, dict) and snap.get("spec"):
-                try:
-                    ws.restore(snap)
-                except Exception:
-                    # Keep whatever restored successfully. Falling back to an empty
-                    # workspace here would look like a reset and could be persisted
-                    # over good data.
-                    pass
+                ws = self._build(self._store.get(self._key(wid)))
+                self._spaces[wid] = ws
+                return ws
+
+            # Shared store (REST or Redis). Read the stored payload, which is
+            # {rev, snap}; data and revision are written atomically together so
+            # a cached copy is only reused when its revision still matches.
+            # This keeps warm instances from serving stale state (404 "no such
+            # device") without rebuilding the topology on every request.
+            payload = self._store.get(self._key(wid))
+            if isinstance(payload, dict) and "snap" in payload:
+                rev = payload.get("rev")
+                snap = payload.get("snap")
+            else:  # legacy plain snapshot from before revisions existed
+                rev = None
+                snap = payload
+            cached = self._spaces.get(wid)
+            if cached is not None and self._revs.get(wid) == rev:
+                return cached
+            ws = self._build(snap)
             self._spaces[wid] = ws
+            self._revs[wid] = rev
             return ws
 
     def save(self, wid: str, ws: Workspace) -> None:
         with self._lock:
+            if self._store.mode == "file":
+                self._spaces[wid] = ws
+                self._store.set(self._key(wid), ws.snapshot())
+                return
+            rev = uuid.uuid4().hex
+            # One atomic write: readers either see the old {rev, snap} or the new
+            # one, never a new revision paired with old data.
+            self._store.set(self._key(wid), {"rev": rev, "snap": ws.snapshot()})
             self._spaces[wid] = ws
-            # Propagate storage failures: callers surface a retryable 503 rather
-            # than reporting success for state that was never persisted.
-            self._store.set(self._key(wid), ws.snapshot())
+            self._revs[wid] = rev
 
     def reset(self, wid: str) -> Workspace:
         with self._lock:
             ws = Workspace()
-            self._spaces[wid] = ws
-            # Overwrite with the empty snapshot (cheaper/safer than DEL + SET).
-            self._store.set(self._key(wid), ws.snapshot())
+            # save() takes the reentrant lock again and overwrites both data and rev.
+            self.save(wid, ws)
             return ws
