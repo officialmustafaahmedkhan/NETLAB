@@ -941,6 +941,16 @@ def wan_sr(body: SrIn):
 @app.get("/healthz")
 def healthz():
     info = {"status": "ok", "store": store._store.mode}
+    # Diagnostic: names of KV-related env vars visible to this function (never values).
+    info["kv_env"] = {
+        "KV_REST_API_URL": bool(os.environ.get("KV_REST_API_URL")),
+        "KV_REST_API_TOKEN": bool(os.environ.get("KV_REST_API_TOKEN")),
+        "UPSTASH_REDIS_REST_URL": bool(os.environ.get("UPSTASH_REDIS_REST_URL")),
+        "UPSTASH_REDIS_REST_TOKEN": bool(os.environ.get("UPSTASH_REDIS_REST_TOKEN")),
+    }
+    info["kv_env_names"] = sorted(
+        k for k in os.environ if any(t in k.upper() for t in ("KV", "UPSTASH", "REDIS", "REST"))
+    )
     if not store._store.remote:
         info["warning"] = (
             "No shared KV store configured (KV_REST_API_URL/KV_REST_API_TOKEN or "
