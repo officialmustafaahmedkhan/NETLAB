@@ -182,15 +182,19 @@ git push scalingo main
 Vercel runs each request in an ephemeral — and possibly different — instance, so the
 in-memory workspace **must** be backed by a shared store. Without one, a device created
 by one request is invisible to the next (`404 no such device` / *"Workspace state was
-reset on server"*). The app speaks the Upstash/Vercel KV REST API:
+reset on server"*). The app supports any of these (first one configured wins):
 
-1. **Vercel → Storage → Create Database → Redis (Upstash)**, or add Upstash from the
-   Marketplace, and connect it to the project.
-2. That injects `KV_REST_API_URL` + `KV_REST_API_TOKEN` (or
-   `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`). Redeploy.
-3. Hit `GET /healthz` — it must report `{"store":"remote"}`. If it returns
-   `"store":"file"` with a warning, the env vars are missing and state is still
-   per-instance/ephemeral.
+1. **`REDIS_URL` / `REDIS_TLS_URL`** — a standard `redis://` or `rediss://` connection
+   string (Vercel Redis / Redis Cloud / Upstash TCP endpoint). Uses `redis-py`.
+2. **Upstash/Vercel KV REST** — `KV_REST_API_URL` + `KV_REST_API_TOKEN`, or
+   `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN`.
+
+Add the env var(s) in **Project → Settings → Environment Variables** (tick
+**Production**, and Preview if desired), then **redeploy**. Then hit `GET /healthz`:
+
+- `{"store":"remote"}` → Upstash REST store in use ✅
+- `{"store":"redis"}` → `REDIS_URL` store in use ✅
+- `{"store":"file"}` + warning → no shared store; state is per-instance/ephemeral ❌
 
 With no shared store, host this app as a **single instance** (the Scalingo/`Procfile`
 setup above), not on serverless.

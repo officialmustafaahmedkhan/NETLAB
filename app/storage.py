@@ -21,15 +21,18 @@ class StorageUnavailable(RuntimeError):
 class StateStore:
     """Small key-value state store for serverless deployments.
 
-    Modes:
+    Modes (first configured wins):
     1. Vercel KV / Upstash Redis REST (KV_REST_API_URL + KV_REST_API_TOKEN, or
-       UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN). This is the only mode
-       that is safe on multi-instance / serverless hosts such as Vercel.
-    2. Local JSON file fallback (persistent locally; ephemeral per-instance on
+       UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN).
+    2. Any Redis reachable over TCP/TLS via ``REDIS_URL`` / ``REDIS_TLS_URL``
+       (``redis://`` or ``rediss://``), e.g. Vercel's Redis / Redis Cloud /
+       Upstash TCP endpoints.
+    3. Local JSON file fallback (persistent locally; ephemeral per-instance on
        Vercel, so it must not be relied on there).
 
-    When mode 1 is configured, any I/O failure raises :class:`StorageUnavailable`
-    instead of quietly degrading to mode 2 (which is invisible across instances).
+    Modes 1 and 2 are shared across instances. In either mode any I/O failure
+    raises :class:`StorageUnavailable` instead of quietly degrading to mode 3
+    (which is invisible across instances).
 
     Values are JSON-serializable dicts.
     """
@@ -45,6 +48,12 @@ class StateStore:
             or os.environ.get("UPSTASH_REDIS_REST_TOKEN")
             or ""
         )
+        self.redis_url = (
+            os.environ.get("REDIS_URL")
+            or os.environ.get("REDIS_TLS_URL")
+            or ""
+        )
+        self._rc = None  # lazily-created redis-py client for REDIS_URL mode
         base = os.environ.get("NETLAB_STATE_DIR") or os.path.join(tempfile.gettempdir(), "netlab-state")
         self.file_root = Path(base)
         self.file_root.mkdir(parents=True, exist_ok=True)
@@ -53,11 +62,21 @@ class StateStore:
 
     @property
     def remote(self) -> bool:
+        """True when the Upstash/Vercel KV REST API is configured."""
         return bool(self.kv_url and self.kv_token)
 
     @property
+    def tcp(self) -> bool:
+        """True when a plain Redis connection string (REDIS_URL) is configured."""
+        return bool(self.redis_url)
+
+    @property
     def mode(self) -> str:
-        return "remote" if self.remote else "file"
+        if self.remote:
+            return "remote"
+        if self.tcp:
+            return "redis"
+        return "file"
 
     # ---------------------------------------------------------------- internals
     def _file_path(self, key: str) -> Path:
@@ -98,6 +117,22 @@ class StateStore:
                     time.sleep(self.backoff * (attempt + 1))
         raise StorageUnavailable(str(last) if last else "state store unavailable") from last
 
+    def _redis_client(self):
+        if self._rc is None:
+            try:
+                import redis  # imported lazily so file-only/local runs need no dependency
+            except ImportError as exc:  # pragma: no cover - dependency is in requirements
+                raise StorageUnavailable(
+                    "REDIS_URL is set but the 'redis' package is not installed"
+                ) from exc
+            self._rc = redis.Redis.from_url(
+                self.redis_url,
+                socket_timeout=10,
+                socket_connect_timeout=10,
+                decode_responses=True,
+            )
+        return self._rc
+
     # ---------------------------------------------------------------- public API
     def get(self, key: str) -> Optional[dict]:
         if self.remote:
@@ -111,6 +146,13 @@ class StateStore:
                 if isinstance(result, dict):
                     return result
                 return None
+            return self._retry(_do)
+        if self.tcp:
+            def _do() -> Optional[dict]:
+                raw = self._redis_client().get(key)
+                if raw is None:
+                    return None
+                return json.loads(raw)
             return self._retry(_do)
         p = self._file_path(key)
         if not p.exists():
@@ -128,12 +170,24 @@ class StateStore:
                 return True
             self._retry(_do)
             return
+        if self.tcp:
+            def _do() -> bool:
+                self._redis_client().set(key, data.decode("utf-8"))
+                return True
+            self._retry(_do)
+            return
         self._file_path(key).write_text(data.decode("utf-8"), encoding="utf-8")
 
     def delete(self, key: str) -> None:
         if self.remote:
             def _do() -> bool:
                 self._request("GET", f"del/{key}")
+                return True
+            self._retry(_do)
+            return
+        if self.tcp:
+            def _do() -> bool:
+                self._redis_client().delete(key)
                 return True
             self._retry(_do)
             return

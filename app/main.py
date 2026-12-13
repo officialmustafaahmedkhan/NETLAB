@@ -947,14 +947,17 @@ def healthz():
         "KV_REST_API_TOKEN": bool(os.environ.get("KV_REST_API_TOKEN")),
         "UPSTASH_REDIS_REST_URL": bool(os.environ.get("UPSTASH_REDIS_REST_URL")),
         "UPSTASH_REDIS_REST_TOKEN": bool(os.environ.get("UPSTASH_REDIS_REST_TOKEN")),
+        "REDIS_URL": bool(os.environ.get("REDIS_URL")),
+        "REDIS_TLS_URL": bool(os.environ.get("REDIS_TLS_URL")),
     }
     info["kv_env_names"] = sorted(
         k for k in os.environ if any(t in k.upper() for t in ("KV", "UPSTASH", "REDIS", "REST"))
     )
-    if not store._store.remote:
+    if store._store.mode == "file":
         info["warning"] = (
-            "No shared KV store configured (KV_REST_API_URL/KV_REST_API_TOKEN or "
-            "UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN). On serverless hosts "
+            "No shared store configured. Set REDIS_URL (redis:// or rediss://), or "
+            "KV_REST_API_URL/KV_REST_API_TOKEN, or "
+            "UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN. On serverless hosts "
             "state is ephemeral and requests can hit instances missing your topology."
         )
     return info
