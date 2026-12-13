@@ -504,6 +504,29 @@ def set_device_power(name: str, body: PowerIn, x_workspace: str | None = Header(
         return {"ok": True, "powered_on": dev.powered_on, "topology": w.topology(), "hardware": catalog_hardware.device_hardware_view(dev, profile_dict)}
 
 
+@app.get("/api/devices/{name}/inspector")
+def get_device_inspector(name: str, x_workspace: str | None = Header(default=None)):
+    """Everything the inspector pane needs, in one round-trip.
+
+    The UI used to fire /hardware, /modules/compatible and /cli/<name>/prompt
+    separately; on a hosted deployment each call pays the full network RTT, so
+    consolidating them removes two sequential round-trips per device click.
+    """
+    w = ws(x_workspace)
+    with w.lock:
+        dev = w.net.devices.get(name)
+        if dev is None:
+            raise HTTPException(404, "no such device")
+        pid = getattr(dev, 'profile_id', '') or ''
+        profile = catalog_loader.get_device(pid)
+        profile_dict = profile.to_dict() if profile else {"id": None, "model": getattr(dev,'model',None), "display_name": getattr(dev,'display_name',dev.name), "category": "Unknown", "physical": {}, "ports": [], "slots": []}
+        return {
+            "hardware": catalog_hardware.device_hardware_view(dev, profile_dict),
+            "modules": catalog_hardware.get_compatible_modules(pid) if pid else [],
+            "prompt": w.session(name).prompt,
+        }
+
+
 @app.get("/api/devices/{name}/modules/compatible")
 def get_compatible_modules(name: str, x_workspace: str | None = Header(default=None)):
     w = ws(x_workspace)

@@ -1284,18 +1284,33 @@
     showInspectorPane();
     renderDeviceSummary(name);
     try {
-      const [hw, mods] = await Promise.all([
-        api("GET", `/devices/${encodeURIComponent(name)}/hardware`),
-        api("GET", `/devices/${encodeURIComponent(name)}/modules/compatible`).catch(() => ({ modules: [] })),
-      ]);
+      let hw, modules, prompt;
+      try {
+        // One round-trip for hardware + compatible modules + CLI prompt.
+        const data = await api("GET", `/devices/${encodeURIComponent(name)}/inspector`);
+        hw = data.hardware;
+        modules = data.modules || [];
+        prompt = data.prompt;
+      } catch (e) {
+        // Fallback for an older backend that lacks the consolidated endpoint.
+        if (!/not found/i.test(String(e?.message || e))) throw e;
+        const [hwRes, mods] = await Promise.all([
+          api("GET", `/devices/${encodeURIComponent(name)}/hardware`),
+          api("GET", `/devices/${encodeURIComponent(name)}/modules/compatible`).catch(() => ({ modules: [] })),
+        ]);
+        hw = hwRes;
+        modules = mods.modules || [];
+      }
       if (seq !== inspectorSeq || selected !== name) return;
-      hwCache = { name, hw, modules: mods.modules || [] };
+      hwCache = { name, hw, modules };
+      if (prompt !== undefined) prompts[name] = prompt;
       updateSummaryFromHardware(hw);
       renderPhysical();
       populateConfigForm();
       renderInfoTab();
       renderSideTerminal();
-      ensurePrompt(name);
+      if (prompt !== undefined) updatePromptUI(name);
+      else ensurePrompt(name);
     } catch (e) {
       if (seq !== inspectorSeq) return;
       const msg = String(e?.message || e || "");
