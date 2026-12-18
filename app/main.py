@@ -6,7 +6,7 @@ import asyncio
 import json
 import os
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -243,11 +243,42 @@ class SrIn(BaseModel):
     node_sids: dict = {}
 
 
+def _inspector_payload(w, name: str) -> dict | None:
+    """Everything the inspector pane needs, computed inside the workspace lock."""
+    dev = w.net.devices.get(name)
+    if dev is None:
+        return None
+    pid = getattr(dev, "profile_id", "") or ""
+    profile = catalog_loader.get_device(pid)
+    profile_dict = profile.to_dict() if profile else {
+        "id": None,
+        "model": getattr(dev, "model", None),
+        "display_name": getattr(dev, "display_name", dev.name),
+        "category": "Unknown",
+        "physical": {},
+        "ports": [],
+        "slots": [],
+    }
+    return {
+        "hardware": catalog_hardware.device_hardware_view(dev, profile_dict),
+        "modules": catalog_hardware.get_compatible_modules(pid) if pid else [],
+        "prompt": w.session(name).prompt,
+    }
+
+
 @app.get("/api/topology")
-def get_topology(x_workspace: str | None = Header(default=None)):
+def get_topology(inspector: str | None = Query(default=None),
+                 x_workspace: str | None = Header(default=None)):
     w = ws(x_workspace)
     with w.lock:
-        return w.topology()
+        data = w.topology()
+        # Let the UI fetch topology + inspector in one round-trip. On a hosted
+        # deployment each extra call costs a full network RTT.
+        if inspector:
+            payload = _inspector_payload(w, inspector)
+            if payload is not None:
+                data["inspector"] = payload
+        return data
 
 
 @app.get("/api/catalog/devices")
@@ -516,17 +547,10 @@ def get_device_inspector(name: str, x_workspace: str | None = Header(default=Non
     """
     w = ws(x_workspace)
     with w.lock:
-        dev = w.net.devices.get(name)
-        if dev is None:
-            raise HTTPException(404, "no such device")
-        pid = getattr(dev, 'profile_id', '') or ''
-        profile = catalog_loader.get_device(pid)
-        profile_dict = profile.to_dict() if profile else {"id": None, "model": getattr(dev,'model',None), "display_name": getattr(dev,'display_name',dev.name), "category": "Unknown", "physical": {}, "ports": [], "slots": []}
-        return {
-            "hardware": catalog_hardware.device_hardware_view(dev, profile_dict),
-            "modules": catalog_hardware.get_compatible_modules(pid) if pid else [],
-            "prompt": w.session(name).prompt,
-        }
+        payload = _inspector_payload(w, name)
+    if payload is None:
+        raise HTTPException(404, "no such device")
+    return payload
 
 
 @app.get("/api/devices/{name}/modules/compatible")

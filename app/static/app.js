@@ -308,8 +308,9 @@
     return m[cableType] || "cable-straight";
   }
 
-  async function fetchTopology() {
-    topo = await api("GET", "/topology");
+  async function fetchTopology(inspectorName = null) {
+    const q = inspectorName ? `?inspector=${encodeURIComponent(inspectorName)}` : "";
+    topo = await api("GET", "/topology" + q);
     ensurePositions();
     // Serverless instances can lose in-memory state. If server came back empty but we have
     // a local autosave for this workspace tab, restore it automatically.
@@ -323,7 +324,7 @@
   }
 
   async function reloadTopology({ inspector = true, fit = false } = {}) {
-    await fetchTopology();
+    await fetchTopology(inspector ? selected : null);
     hwCache = null;
     renderAll();
     if (selected && !deviceByName(selected)) {
@@ -334,7 +335,7 @@
     if (fit) scheduleFit();
     if (selected) {
       renderDeviceSummary(selected);
-      if (inspector) await refreshInspector();
+      if (inspector) await refreshInspector(topo.inspector || null);
     } else {
       showInspectorEmpty();
     }
@@ -1305,7 +1306,7 @@
     if (d.hostname) $("devName").textContent = d.hostname;
   }
 
-  async function refreshInspector() {
+  async function refreshInspector(embedded = null) {
     if (!selected) {
       showInspectorEmpty();
       return;
@@ -1317,8 +1318,9 @@
     try {
       let hw, modules, prompt;
       try {
-        // One round-trip for hardware + compatible modules + CLI prompt.
-        const data = await api("GET", `/devices/${encodeURIComponent(name)}/inspector`);
+        // Reuse the payload that came with the topology fetch when available;
+        // otherwise one round-trip for hardware + modules + CLI prompt.
+        const data = embedded || await api("GET", `/devices/${encodeURIComponent(name)}/inspector`);
         hw = data.hardware;
         modules = data.modules || [];
         prompt = data.prompt;
@@ -2148,11 +2150,7 @@
     prompts[name] = res.prompt;
     updatePromptUI(name);
     renderCliSurfaces();
-    await reloadTopology({ inspector: false });
-    if (selected) {
-      renderDeviceSummary(selected);
-      refreshInspector().catch(() => {});
-    }
+    await reloadTopology();
     const m = cmd.trim().match(/^(ping|traceroute)\s+(\S+)/i);
     if (m && deviceByName(name)?.kind === "host" && !res.output.trim().startsWith("%") && !m[2].includes(":")) {
       startCaptureFeed();
@@ -2172,6 +2170,12 @@
   $("openConsoleBtn").addEventListener("click", () => {
     if (selected) openConsoleFor(selected);
   });
+
+  // Keep the serverless function warm while a lab tab is open. With 30+ active
+  // tabs this removes the cold-start spike on the first topology fetch.
+  setInterval(() => {
+    fetch("/api/healthz", { cache: "no-store" }).catch(() => {});
+  }, 60_000);
 
   // --------------------------------------------------------------- capture
   function stopCaptureFeed() {

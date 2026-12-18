@@ -94,3 +94,20 @@ def test_capture_roundtrip_helper_matches_dissect():
     restored = capture_from_dict(capture_to_dict(w.net.last_capture))
     assert len(restored) == len(w.net.last_capture)
     assert dissect.capture_list(restored)[0]["summary"] == dissect.capture_list(w.net.last_capture)[0]["summary"]
+
+
+def test_topology_can_carry_inspector_in_one_call():
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    wid = "test-topology-inspector"
+    client = TestClient(app)
+    client.post("/api/sample", headers={"X-Workspace": wid})
+    res = client.get("/api/topology", params={"inspector": "PC1"},
+                     headers={"X-Workspace": wid})
+    assert res.status_code == 200
+    data = res.json()
+    assert data["devices"], "topology payload should still be intact"
+    assert data["inspector"]["prompt"] == "PC1>"
+    assert data["inspector"]["hardware"]["device"]["name"] == "PC1"
