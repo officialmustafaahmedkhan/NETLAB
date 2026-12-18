@@ -57,6 +57,8 @@ async def persist_workspace_state(request, call_next):
         return response
     if request.url.path.startswith(_READ_ONLY_POST):
         return response
+    if getattr(request.state, "skip_persistence", False):
+        return response
     wid = request.headers.get("x-workspace", "default")
     wsobj = store._spaces.get(wid)
     if wsobj is None:
@@ -576,13 +578,19 @@ def remove_module(name: str, body: ModuleActionIn, x_workspace: str | None = Hea
 
 
 @app.post("/api/cli")
-def run_cli(body: CliIn, x_workspace: str | None = Header(default=None)):
+def run_cli(request: Request, body: CliIn, x_workspace: str | None = Header(default=None)):
     w = ws(x_workspace)
     with w.lock:
         if body.device not in w.net.devices:
             raise HTTPException(404, "no such device")
         sess = w.session(body.device)
         output = sess.execute(body.command)
+        # 'show' and help are pure reads. Skipping the state write avoids a
+        # revision bump, which would force every other serverless instance to
+        # rebuild the whole topology on the next GET.
+        head = body.command.strip().split()[:1]
+        if head and head[0].lower() in ("show", "?"):
+            request.state.skip_persistence = True
         return {"output": output, "prompt": sess.prompt}
 
 

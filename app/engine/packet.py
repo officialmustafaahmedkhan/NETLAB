@@ -7,7 +7,7 @@ the capture log so the UI can show a Wireshark-style breakdown.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Optional, Union
 
 BROADCAST_MAC = "FFFF.FFFF.FFFF"
@@ -150,3 +150,104 @@ class CaptureEntry:
             "protocol": self._protocol(),
             "vlan": self.frame.vlan,
         }
+
+
+# --------------------------------------------------------------------------
+# JSON (de)serialization for captures so the shared store can hand the most
+# recent frame log to another serverless instance. Without this the packet
+# analyzer appears empty whenever the capture stream request lands on a
+# different instance than the one that ran the ping.
+# --------------------------------------------------------------------------
+def _without(data: dict, *keys: str) -> dict:
+    return {k: v for k, v in data.items() if k not in keys}
+
+
+def frame_to_dict(frame: Frame) -> dict:
+    payload = frame.payload
+    if isinstance(payload, ArpPacket):
+        body = {"kind": "arp", **asdict(payload)}
+    else:
+        inner = payload.payload
+        sub = {"kind": "dhcp" if isinstance(inner, DhcpMessage) else "icmp", **asdict(inner)}
+        body = {
+            "kind": "ip",
+            "src_ip": payload.src_ip,
+            "dst_ip": payload.dst_ip,
+            "protocol": payload.protocol,
+            "ttl": payload.ttl,
+            "src_port": payload.src_port,
+            "dst_port": payload.dst_port,
+            "payload": sub,
+        }
+    return {
+        "src_mac": frame.src_mac,
+        "dst_mac": frame.dst_mac,
+        "ethertype": frame.ethertype,
+        "vlan": frame.vlan,
+        "payload": body,
+    }
+
+
+def frame_from_dict(data: dict) -> Frame:
+    body = data.get("payload") or {}
+    kind = body.get("kind")
+    if kind == "arp":
+        packet = ArpPacket(**_without(body, "kind"))
+    elif kind == "ip":
+        sub = body.get("payload") or {}
+        if sub.get("kind") == "dhcp":
+            inner = DhcpMessage(**_without(sub, "kind"))
+        else:
+            inner = IcmpMessage(**_without(sub, "kind"))
+        packet = IpPacket(
+            src_ip=body["src_ip"],
+            dst_ip=body["dst_ip"],
+            protocol=body["protocol"],
+            payload=inner,
+            ttl=body.get("ttl", 64),
+            src_port=body.get("src_port"),
+            dst_port=body.get("dst_port"),
+        )
+    else:
+        raise ValueError(f"unknown frame payload kind: {kind!r}")
+    return Frame(
+        src_mac=data["src_mac"],
+        dst_mac=data["dst_mac"],
+        ethertype=int(data.get("ethertype", ETHERTYPE_IPV4)),
+        vlan=data.get("vlan"),
+        payload=packet,
+    )
+
+
+def capture_to_dict(entries) -> list:
+    return [
+        {
+            "step": e.step,
+            "src_device": e.src_device,
+            "src_interface": e.src_interface,
+            "dst_device": e.dst_device,
+            "dst_interface": e.dst_interface,
+            "frame": frame_to_dict(e.frame),
+        }
+        for e in entries or []
+    ]
+
+
+def capture_from_dict(items) -> list:
+    entries: list = []
+    for item in items or []:
+        try:
+            frame = frame_from_dict(item.get("frame") or {})
+        except Exception:
+            continue
+        entries.append(
+            CaptureEntry(
+                step=int(item.get("step", 0)),
+                src_device=item.get("src_device", ""),
+                src_interface=item.get("src_interface", ""),
+                dst_device=item.get("dst_device", ""),
+                dst_interface=item.get("dst_interface", ""),
+                frame=frame,
+            )
+        )
+    return entries

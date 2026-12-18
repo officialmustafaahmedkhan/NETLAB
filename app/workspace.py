@@ -6,6 +6,7 @@ from typing import Dict, Optional
 
 from .engine import Network, wireless
 from .engine.cli import CLISession
+from .engine.packet import capture_from_dict, capture_to_dict
 from .storage import StateStore
 
 
@@ -198,6 +199,7 @@ class Workspace:
             "spec": self.export_lab(),
             "positions": self.positions,
             "baseline": self.baseline,
+            "capture": capture_to_dict(self.net.last_capture),
             "sessions": {
                 name: sess.export_state()
                 for name, sess in self.sessions.items()
@@ -221,6 +223,12 @@ class Workspace:
                 continue
             sess = self.session(name)
             sess.import_state(sstate)
+        # Restore the last packet capture so the analyzer can stream it from any
+        # serverless instance, not just the one that ran the ping.
+        try:
+            self.net.last_capture = capture_from_dict(snap.get("capture") or [])
+        except Exception:
+            self.net.last_capture = []
 
     def load_sample(self) -> None:
         self.net = Network()

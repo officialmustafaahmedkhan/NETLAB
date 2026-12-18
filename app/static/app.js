@@ -60,6 +60,17 @@
     return null;
   }
 
+  // Config commands often arrive in bursts. Debounce the local autosave so a
+  // run of CLI lines costs one GET /lab/export instead of one per keystroke.
+  let snapshotTimer = null;
+  function scheduleSnapshot(opts = {}) {
+    if (snapshotTimer) clearTimeout(snapshotTimer);
+    snapshotTimer = setTimeout(() => {
+      snapshotTimer = null;
+      snapshotSpec(opts).catch(() => {});
+    }, 900);
+  }
+
   async function restoreAutosaveIfNeeded(serverTopo) {
     const serverEmpty = !serverTopo || !Array.isArray(serverTopo.devices) || serverTopo.devices.length === 0;
     const localEmpty = !topo || !Array.isArray(topo.devices) || topo.devices.length === 0;
@@ -121,6 +132,7 @@
       const skip = path.startsWith("/capture/") || path.startsWith("/ping") || path.startsWith("/links/compatible") || path.startsWith("/tutor");
       if (mutating && !skip) {
         if (path === "/reset") snapshotSpec({ allowEmpty: true }).catch(() => {});
+        else if (path.startsWith("/cli") || path.startsWith("/positions")) scheduleSnapshot();
         else snapshotSpec().catch(() => {});
       }
     } catch {}
@@ -310,7 +322,7 @@
     }
   }
 
-  async function reloadTopology({ inspector = true, fit = false, autosave = true } = {}) {
+  async function reloadTopology({ inspector = true, fit = false } = {}) {
     await fetchTopology();
     hwCache = null;
     renderAll();
@@ -326,7 +338,6 @@
     } else {
       showInspectorEmpty();
     }
-    if (autosave) snapshotSpec().catch(() => {});
   }
 
   // ------------------------------------------------------------ rendering
