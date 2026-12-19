@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=netlab19" />
+  <link rel="stylesheet" href="/static/style.css?v=netlab20" />
 </head>
 <body>
   <!-- ============================================================ HEADER -->
@@ -88,7 +88,7 @@
       </div>
       <div class="catalog-note">
         <span class="note-ic">i</span>
-        Some advanced modules may not be fully simulated in this phase.
+        Module support depends on the selected device model and simulation engine.
       </div>
     </aside>
 
@@ -118,6 +118,14 @@
             <button id="configBtn" class="tool" type="button" title="Configure the selected device">
               <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
               Config
+            </button>
+            <button id="consoleToolBtn" class="tool" type="button" title="Open CLI Console in a floating window">
+              <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 2-3 2M12 14h5"/></svg>
+              <span>CLI Console</span>
+            </button>
+            <button id="analyzerToolBtn" class="tool" type="button" title="Open Packet Analyzer in a floating window">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M3 16l4-6 4 3 4-7 6 10"/><path d="M3 20h18"/></svg>
+              <span>Analyzer</span>
             </button>
             <button id="deleteBtn" class="tool tool-danger" type="button" title="Delete device or link">
               <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
@@ -179,16 +187,6 @@
 
           <div id="hint" class="hidden"></div>
 
-          <div id="minimap" aria-label="Minimap">
-            <div class="mm-head">
-              <span>Minimap</span>
-              <button id="mmFit" class="mm-btn" type="button" title="Fit view">
-                <svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-              </button>
-            </div>
-            <svg id="miniSvg" viewBox="0 0 190 118" preserveAspectRatio="xMidYMid meet"></svg>
-          </div>
-
           <div id="connPanel" class="conn-panel hidden">
             <div class="conn-panel-head"><span>Connection</span><button id="connPanelClose" class="ghost-btn" type="button">✕</button></div>
             <div id="connPanelBody" class="conn-panel-body">Select a connection.</div>
@@ -197,121 +195,6 @@
         </div>
       </section>
 
-      <!-- BOTTOM: CONSOLE + ANALYZER -->
-      <section id="bottomRow">
-
-        <section id="consolePanel" class="bottom-panel" aria-label="CLI console">
-          <div class="panel-head console-head">
-            <svg class="ic head-ic" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M7 10l3 2-3 2M12 15h5"/></svg>
-            <span class="panel-title">CLI Console</span>
-            <span class="panel-badge" id="consoleCount">0 terminals</span>
-            <span class="spacer"></span>
-            <button id="pingBtn" class="icon-btn" type="button" title="Reachability test">
-              <svg class="ic" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
-            </button>
-            <button id="consoleCollapse" class="icon-btn" type="button" title="Collapse console">
-              <svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
-            </button>
-            <button id="consoleClose" class="icon-btn" type="button" title="Close console">
-              <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
-          </div>
-          <div id="consoleTabs" class="term-tabs"></div>
-          <div class="term-body">
-            <pre id="cliOut"></pre>
-            <div class="term-input">
-              <span id="cliPrompt"></span>
-              <input id="cliCmd" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command — ? for help, Tab completes, ↑/↓ history" disabled />
-              <button id="cliRunBtn" class="send-btn" type="button" title="Run command">
-                <svg class="ic" viewBox="0 0 24 24"><path d="M4 12l16-8-6 8 6 8z"/></svg>
-              </button>
-            </div>
-          </div>
-        </section>
-
-        <section id="analyzer" class="bottom-panel" aria-label="Packet analyzer">
-          <div class="panel-head analyzer-head">
-            <svg class="ic head-ic" viewBox="0 0 24 24"><path d="M3 16l4-6 4 3 4-7 6 10"/><path d="M3 20h18"/></svg>
-            <span class="panel-title">Packet Analyzer</span>
-            <span class="panel-badge" id="anCount">0 frames</span>
-            <span class="spacer"></span>
-            <div class="menu-wrap">
-              <button id="filtersBtn" class="text-btn" type="button">
-                Filters
-                <svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
-              </button>
-              <div id="filtersMenu" class="menu hidden">
-                <button type="button" data-filter="">All frames</button>
-                <button type="button" data-filter="arp">ARP</button>
-                <button type="button" data-filter="icmp">ICMP</button>
-                <button type="button" data-filter="dhcp">DHCP</button>
-                <button type="button" data-filter="udp">UDP</button>
-                <button type="button" data-filter="ip">IPv4</button>
-              </div>
-            </div>
-            <button id="clearCapBtn" class="text-btn" type="button">Clear</button>
-            <button id="pcapBtn" class="text-btn" type="button">
-              <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>
-              Export PCAP
-            </button>
-            <button id="analyzerCollapse" class="icon-btn" type="button" title="Collapse analyzer">
-              <svg class="ic" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>
-            </button>
-          </div>
-
-          <div class="an-tabs" role="tablist">
-            <button class="an-tab active" type="button" data-antab="packets" role="tab">Packets</button>
-            <button class="an-tab" type="button" data-antab="stats" role="tab">Statistics</button>
-            <button class="an-tab" type="button" data-antab="details" role="tab">Details</button>
-          </div>
-
-          <div class="an-panel" id="an-packets">
-            <div class="an-filterbar">
-              <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-              <input id="capFilter" type="text" autocomplete="off" spellcheck="false" placeholder="display filter — icmp, arp, dhcp, ip.addr == 192.168.1.10" />
-              <button id="capFilterApply" class="text-btn" type="button">Apply</button>
-              <button id="capFilterClear" class="icon-btn sm" type="button" title="Clear filter">✕</button>
-            </div>
-            <div class="an-listpane">
-              <table id="capTable" class="cap-table">
-                <thead>
-                  <tr>
-                    <th class="c-no">#</th>
-                    <th class="c-time">Time</th>
-                    <th class="c-src">Source</th>
-                    <th class="c-dst">Destination</th>
-                    <th class="c-proto">Protocol</th>
-                    <th class="c-info">Info</th>
-                  </tr>
-                </thead>
-                <tbody id="capRows"></tbody>
-              </table>
-              <div class="an-empty" id="capEmpty">
-                <span class="an-empty-ic">◎</span>
-                <b>No packets captured</b>
-                <span>Run a ping from a host terminal to see traffic here.</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="an-panel hidden" id="an-stats">
-            <div id="anStats" class="an-stats"></div>
-          </div>
-
-          <div class="an-panel hidden" id="an-details">
-            <div class="an-inspect">
-              <div class="an-pane an-detail">
-                <div class="an-pane-h">Packet details</div>
-                <div id="capDetail" class="cap-detail"><div class="placeholder">Select a packet to inspect its layers.</div></div>
-              </div>
-              <div class="an-pane an-hex">
-                <div class="an-pane-h">Bytes — hex + ASCII</div>
-                <pre id="capHex" class="cap-hex"></pre>
-              </div>
-            </div>
-          </div>
-        </section>
-      </section>
     </section>
 
     <!-- ------------------------------------------------ RIGHT: CONFIG -->
@@ -411,7 +294,7 @@
               <input id="devCliCmd" type="text" autocomplete="off" spellcheck="false" disabled />
             </div>
           </div>
-          <button id="openConsoleBtn" class="btn block" type="button">Open in console panel</button>
+          <button id="openConsoleBtn" class="btn block" type="button">Open in CLI Console window</button>
         </div>
 
         <div class="itab-body hidden" id="itab-info">
@@ -420,6 +303,131 @@
       </div>
     </aside>
   </main>
+
+  <!-- ==================================================== FLOATING WINDOWS -->
+  <section id="consolePanel" class="float-window hidden" aria-label="CLI console" aria-hidden="true" data-window="consolePanel">
+    <div class="panel-head console-head win-drag">
+      <svg class="ic head-ic" viewBox="0 0 24 24"><path d="M4 5h16v14H4z"/><path d="M7 10l3 2-3 2M12 15h5"/></svg>
+      <span class="panel-title">CLI Console</span>
+      <span class="panel-badge" id="consoleCount">0 terminals</span>
+      <span class="spacer"></span>
+      <button id="consoleClearBtn" class="text-btn" type="button" title="Clear the active terminal">Clear</button>
+      <button id="pingBtn" class="icon-btn" type="button" title="Reachability test">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
+      </button>
+      <button class="icon-btn win-btn" type="button" data-win="consolePanel" data-act="min" title="Minimize">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+      </button>
+      <button class="icon-btn win-btn" type="button" data-win="consolePanel" data-act="max" title="Maximize">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+      </button>
+      <button class="icon-btn win-btn win-close" type="button" data-win="consolePanel" data-act="close" title="Close">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="consoleTabs" class="term-tabs"></div>
+    <div class="term-body">
+      <pre id="cliOut"></pre>
+      <div class="term-input">
+        <span id="cliPrompt"></span>
+        <input id="cliCmd" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command — ? for help, Tab completes, ↑/↓ history" disabled />
+        <button id="cliRunBtn" class="send-btn" type="button" title="Run command">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M4 12l16-8-6 8 6 8z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="win-resize" data-win="consolePanel" title="Resize"></div>
+  </section>
+
+  <section id="analyzer" class="float-window hidden" aria-label="Packet analyzer" aria-hidden="true" data-window="analyzer">
+    <div class="panel-head analyzer-head win-drag">
+      <svg class="ic head-ic" viewBox="0 0 24 24"><path d="M3 16l4-6 4 3 4-7 6 10"/><path d="M3 20h18"/></svg>
+      <span class="panel-title">Packet Analyzer</span>
+      <span class="panel-badge" id="anCount">0 frames</span>
+      <span class="spacer"></span>
+      <div class="menu-wrap">
+        <button id="filtersBtn" class="text-btn" type="button">
+          Filters
+          <svg class="caret" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div id="filtersMenu" class="menu hidden">
+          <button type="button" data-filter="">All frames</button>
+          <button type="button" data-filter="arp">ARP</button>
+          <button type="button" data-filter="icmp">ICMP</button>
+          <button type="button" data-filter="dhcp">DHCP</button>
+          <button type="button" data-filter="udp">UDP</button>
+          <button type="button" data-filter="ip">IPv4</button>
+        </div>
+      </div>
+      <button id="clearCapBtn" class="text-btn" type="button">Clear</button>
+      <button id="pcapBtn" class="text-btn" type="button">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>
+        Export PCAP
+      </button>
+      <button class="icon-btn win-btn" type="button" data-win="analyzer" data-act="min" title="Minimize">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+      </button>
+      <button class="icon-btn win-btn" type="button" data-win="analyzer" data-act="max" title="Maximize">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+      </button>
+      <button class="icon-btn win-btn win-close" type="button" data-win="analyzer" data-act="close" title="Close">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <div class="an-tabs" role="tablist">
+      <button class="an-tab active" type="button" data-antab="packets" role="tab">Packets</button>
+      <button class="an-tab" type="button" data-antab="stats" role="tab">Statistics</button>
+      <button class="an-tab" type="button" data-antab="details" role="tab">Details</button>
+    </div>
+
+    <div class="an-panel" id="an-packets">
+      <div class="an-filterbar">
+        <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="capFilter" type="text" autocomplete="off" spellcheck="false" placeholder="display filter — icmp, arp, dhcp, ip.addr == 192.168.1.10" />
+        <button id="capFilterApply" class="text-btn" type="button">Apply</button>
+        <button id="capFilterClear" class="icon-btn sm" type="button" title="Clear filter">✕</button>
+      </div>
+      <div class="an-listpane">
+        <table id="capTable" class="cap-table">
+          <thead>
+            <tr>
+              <th class="c-no">#</th>
+              <th class="c-time">Time</th>
+              <th class="c-src">Source</th>
+              <th class="c-dst">Destination</th>
+              <th class="c-proto">Protocol</th>
+              <th class="c-info">Info</th>
+            </tr>
+          </thead>
+          <tbody id="capRows"></tbody>
+        </table>
+        <div class="an-empty" id="capEmpty">
+          <span class="an-empty-ic">◎</span>
+          <b>No packets captured</b>
+          <span>Run a ping from a host terminal to see traffic here.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="an-panel hidden" id="an-stats">
+      <div id="anStats" class="an-stats"></div>
+    </div>
+
+    <div class="an-panel hidden" id="an-details">
+      <div class="an-inspect">
+        <div class="an-pane an-detail">
+          <div class="an-pane-h">Packet details</div>
+          <div id="capDetail" class="cap-detail"><div class="placeholder">Select a packet to inspect its layers.</div></div>
+        </div>
+        <div class="an-pane an-hex">
+          <div class="an-pane-h">Bytes — hex + ASCII</div>
+          <pre id="capHex" class="cap-hex"></pre>
+        </div>
+      </div>
+    </div>
+    <div class="win-resize" data-win="analyzer" title="Resize"></div>
+  </section>
 
   <!-- ============================================================ STATUS BAR -->
   <footer id="statusbar">
@@ -553,6 +561,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
 
   <script src="/static/tutor_ai.js?v=netlab5"></script>
-  <script src="/static/app.js?v=netlab19"></script>
+  <script src="/static/app.js?v=netlab20"></script>
 </body>
 </html>

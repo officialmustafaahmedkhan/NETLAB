@@ -241,7 +241,6 @@
   let dragNode = null;
   let panState = null;
   let justDragged = 0;
-  let mmMap = null;
 
   let consoleOpen = [];
   let activeConsole = null;
@@ -344,7 +343,6 @@
   // ------------------------------------------------------------ rendering
   function renderAll() {
     renderCanvas();
-    renderMinimap();
     updateChrome();
     updateConsoleTabs();
   }
@@ -484,7 +482,6 @@
     canvasWrap.style.backgroundSize = `${major}px ${major}px, ${major}px ${major}px, ${minor}px ${minor}px, ${minor}px ${minor}px`;
     canvasWrap.style.backgroundPosition =
       `${view.x}px ${view.y}px, ${view.x}px ${view.y}px, ${view.x}px ${view.y}px, ${view.x}px ${view.y}px`;
-    renderMinimap();
   }
 
   function clampZoom(k) {
@@ -532,106 +529,8 @@
     applyView();
   }
 
-  function visibleWorldRect() {
-    const r = canvasWrap.getBoundingClientRect();
-    return {
-      x: -view.x / view.k,
-      y: -view.y / view.k,
-      w: r.width / view.k,
-      h: r.height / view.k,
-    };
-  }
-
-  // -------------------------------------------------------------- minimap
-  const MM_W = 190, MM_H = 118, MM_PAD = 10;
-
-  function renderMinimap() {
-    const svg = $("miniSvg");
-    if (!svg) return;
-    svg.innerHTML = "";
-    const hasNodes = topo.devices.length > 0;
-    const vr = visibleWorldRect();
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const d of topo.devices) {
-      minX = Math.min(minX, d.position.x);
-      minY = Math.min(minY, d.position.y);
-      maxX = Math.max(maxX, d.position.x);
-      maxY = Math.max(maxY, d.position.y);
-    }
-    if (!hasNodes) {
-      minX = vr.x; minY = vr.y; maxX = vr.x + vr.w; maxY = vr.y + vr.h;
-    } else {
-      minX = Math.min(minX - 70, vr.x);
-      minY = Math.min(minY - 70, vr.y);
-      maxX = Math.max(maxX + 70, vr.x + vr.w);
-      maxY = Math.max(maxY + 70, vr.y + vr.h);
-    }
-    const w = Math.max(1, maxX - minX);
-    const h = Math.max(1, maxY - minY);
-    const s = Math.min((MM_W - MM_PAD * 2) / w, (MM_H - MM_PAD * 2) / h);
-    const ox = (MM_W - w * s) / 2;
-    const oy = (MM_H - h * s) / 2;
-    const mapX = (x) => ox + (x - minX) * s;
-    const mapY = (y) => oy + (y - minY) * s;
-    mmMap = { s, minX, minY, ox, oy };
-
-    if (!hasNodes) {
-      const t = document.createElementNS(SVGNS, "text");
-      t.setAttribute("x", MM_W / 2);
-      t.setAttribute("y", MM_H / 2);
-      t.setAttribute("text-anchor", "middle");
-      t.setAttribute("class", "mm-empty");
-      t.textContent = "No topology";
-      svg.appendChild(t);
-      return;
-    }
-
-    for (const ln of topo.links) {
-      const a = deviceByName(ln.a.device), b = deviceByName(ln.b.device);
-      if (!a || !b) continue;
-      const line = document.createElementNS(SVGNS, "line");
-      line.setAttribute("x1", mapX(a.position.x));
-      line.setAttribute("y1", mapY(a.position.y));
-      line.setAttribute("x2", mapX(b.position.x));
-      line.setAttribute("y2", mapY(b.position.y));
-      line.setAttribute("class", "mm-link");
-      svg.appendChild(line);
-    }
-    for (const d of topo.devices) {
-      const c = document.createElementNS(SVGNS, "circle");
-      c.setAttribute("cx", mapX(d.position.x));
-      c.setAttribute("cy", mapY(d.position.y));
-      c.setAttribute("r", selected === d.name ? "4" : "3");
-      c.setAttribute("class", "mm-node" + (selected === d.name ? " sel" : ""));
-      svg.appendChild(c);
-    }
-
-    const rect = document.createElementNS(SVGNS, "rect");
-    rect.setAttribute("x", Math.max(1, mapX(vr.x)));
-    rect.setAttribute("y", Math.max(1, mapY(vr.y)));
-    rect.setAttribute("width", Math.min(MM_W - 2, Math.max(4, vr.w * s)));
-    rect.setAttribute("height", Math.min(MM_H - 2, Math.max(4, vr.h * s)));
-    rect.setAttribute("rx", "2");
-    rect.setAttribute("class", "mm-view");
-    svg.appendChild(rect);
-  }
-
-  function minimapNavigate(e) {
-    if (!mmMap) return;
-    const svg = $("miniSvg");
-    const r = svg.getBoundingClientRect();
-    const px = ((e.clientX - r.left) / Math.max(1, r.width)) * MM_W;
-    const py = ((e.clientY - r.top) / Math.max(1, r.height)) * MM_H;
-    const wx = mmMap.minX + (px - mmMap.ox) / mmMap.s;
-    const wy = mmMap.minY + (py - mmMap.oy) / mmMap.s;
-    const cr = canvasWrap.getBoundingClientRect();
-    view.x = cr.width / 2 - wx * view.k;
-    view.y = cr.height / 2 - wy * view.k;
-    applyView();
-  }
-
   // ---------------------------------------------------------- mouse input
-  // Coalesce the expensive DOM rebuilds (link SVG + minimap) to one per
+  // Coalesce the expensive link SVG rebuilds to one per
   // animation frame. Pointer events can fire faster than the screen refreshes;
   // rebuilding on every event made dragging/panning feel laggy.
   let dragVisualsFrame = 0;
@@ -641,7 +540,6 @@
     dragVisualsFrame = requestAnimationFrame(() => {
       dragVisualsFrame = 0;
       renderLinks();
-      renderMinimap();
     });
   }
   function schedulePanVisuals() {
@@ -664,7 +562,7 @@
   function beginPan(e) {
     if (e.button !== 0) return;
     const target = e.target;
-    if (target.closest(".node, #minimap, #connPanel, #legend, #hint, #empty, .iface-picker, #links")) return;
+    if (target.closest(".node, #connPanel, #legend, #hint, #empty, .iface-picker, #links")) return;
     e.preventDefault();
     panState = { sx: e.clientX, sy: e.clientY, vx: view.x, vy: view.y, moved: false };
     canvasWrap.classList.add("panning");
@@ -723,16 +621,10 @@
   window.addEventListener("mouseup", () => { onWindowMouseUp().catch((e) => toast(e.message, "err")); });
 
   canvasWrap.addEventListener("wheel", (e) => {
-    if (e.target.closest("#minimap")) return;
     e.preventDefault();
     const r = canvasWrap.getBoundingClientRect();
     zoomAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12);
   }, { passive: false });
-
-  $("miniSvg").addEventListener("mousedown", (e) => {
-    e.stopPropagation();
-    minimapNavigate(e);
-  });
 
   // --------------------------------------------------------- device import
   function nextName(kind) {
@@ -1252,7 +1144,6 @@
     zoomAt(r.width / 2, r.height / 2, 1 / 1.2);
   });
   $("fitBtn").addEventListener("click", fitView);
-  $("mmFit").addEventListener("click", fitView);
   $("clearBtn").addEventListener("click", clearCanvas);
 
   async function clearCanvas() {
@@ -2007,38 +1898,237 @@
     }, 0);
   }
 
-  function showConsolePanel() {
-    $("consolePanel").classList.remove("hidden");
-    syncBottomLayout();
+  // ------------------------------------------------ floating window manager
+  // Both tools keep their original DOM and event listeners; only the shell
+  // around them changed from a docked bottom panel to a movable window.
+  const WIN_DEFAULTS = {
+    consolePanel: { width: 620, height: 400 },
+    analyzer: { width: 760, height: 440 },
+  };
+  const WIN_KEY = (id) => `netsim-win:${id}`;
+  let winZ = 70;
+
+  function windowBounds(id) {
+    const header = $("appHeader").getBoundingClientRect();
+    const status = $("statusbar").getBoundingClientRect();
+    const bar = document.querySelector(".canvas-toolbar");
+    const barBottom = bar ? bar.getBoundingClientRect().bottom : header.bottom;
+    // Keep windows below both the app header and the canvas toolbar.
+    const topMin = Math.max(header.bottom + 6, barBottom + 6);
+    const bottom = Math.max(topMin + 160, Math.min(window.innerHeight - 36, status.top - 6));
+    return { topMin, bottom };
   }
 
-  function hideConsolePanel() {
-    $("consolePanel").classList.add("hidden");
-    syncBottomLayout();
+  function currentGeom(el) {
+    const r = el.getBoundingClientRect();
+    return {
+      left: r.left, top: r.top, width: r.width, height: r.height,
+      maximized: el.classList.contains("maximized"),
+    };
   }
 
-  function showAnalyzerPanel() {
-    $("analyzer").classList.remove("hidden");
-    syncBottomLayout();
-    refreshCapView();
+  function clampGeom(g, id) {
+    const b = windowBounds(id);
+    const def = WIN_DEFAULTS[id] || { width: 520, height: 360 };
+    const maxW = Math.max(300, window.innerWidth - 16);
+    const maxH = Math.max(200, b.bottom - b.topMin);
+    const width = Math.max(Math.min(320, maxW), Math.min(g.width || def.width, maxW));
+    const height = Math.max(Math.min(220, maxH), Math.min(g.height || def.height, maxH));
+    const left = Math.max(8, Math.min(g.left ?? 16, Math.max(8, window.innerWidth - width - 8)));
+    const topMax = Math.max(b.topMin, b.bottom - height);
+    const top = Math.max(b.topMin, Math.min(g.top ?? (b.topMin + 16), topMax));
+    return { left, top, width, height, maximized: !!g.maximized };
   }
 
-  function hideAnalyzerPanel() {
-    $("analyzer").classList.add("hidden");
-    syncBottomLayout();
+  function maximizedGeom(id) {
+    const b = windowBounds(id);
+    return {
+      left: 8, top: b.topMin,
+      width: Math.max(300, window.innerWidth - 16),
+      height: Math.max(200, b.bottom - b.topMin),
+      maximized: true,
+    };
   }
 
-  function syncBottomLayout() {
-    const cHidden = $("consolePanel").classList.contains("hidden");
-    const aHidden = $("analyzer").classList.contains("hidden");
-    $("bottomRow").classList.toggle("single", cHidden !== aHidden);
-    $("bottomRow").classList.toggle("hidden", cHidden && aHidden);
-    $("centerColumn").classList.toggle("solo", cHidden && aHidden);
+  function defaultGeom(id) {
+    const b = windowBounds(id);
+    const def = WIN_DEFAULTS[id] || { width: 520, height: 360 };
+    const width = Math.min(def.width, Math.max(300, window.innerWidth - 16));
+    const height = Math.min(def.height, Math.max(200, b.bottom - b.topMin));
+    const base = { width, height, maximized: false };
+    if (id === "analyzer") {
+      return clampGeom({ ...base, left: Math.max(8, window.innerWidth - width - 16), top: b.topMin + 54 }, id);
+    }
+    return clampGeom({ ...base, left: 16, top: b.topMin + 16 }, id);
   }
 
-  $("consoleCollapse").addEventListener("click", hideConsolePanel);
-  $("consoleClose").addEventListener("click", hideConsolePanel);
-  $("analyzerCollapse").addEventListener("click", hideAnalyzerPanel);
+  function applyGeom(el, g) {
+    el.style.left = `${Math.round(g.left)}px`;
+    el.style.top = `${Math.round(g.top)}px`;
+    el.style.width = `${Math.round(g.width)}px`;
+    el.style.height = `${Math.round(g.height)}px`;
+    el.classList.toggle("maximized", !!g.maximized);
+  }
+
+  function readGeom(id) {
+    try {
+      const raw = sessionStorage.getItem(WIN_KEY(id));
+      if (!raw) return null;
+      const g = JSON.parse(raw);
+      return g && Number.isFinite(g.left) && Number.isFinite(g.top) ? g : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveGeom(el) {
+    try {
+      const g = currentGeom(el);
+      if (g.maximized && el._restoreGeom) g.restore = el._restoreGeom;
+      sessionStorage.setItem(WIN_KEY(el.id), JSON.stringify(g));
+    } catch {}
+  }
+
+  function focusWindow(el) {
+    el.style.zIndex = String(++winZ);
+  }
+
+  function syncWindowTools() {
+    $("consoleToolBtn")?.classList.toggle("window-open", !$("consolePanel").classList.contains("hidden"));
+    $("analyzerToolBtn")?.classList.toggle("window-open", !$("analyzer").classList.contains("hidden"));
+  }
+
+  function openWindow(id) {
+    const el = $(id);
+    if (!el) return;
+    if (el.classList.contains("hidden")) {
+      const saved = readGeom(id);
+      const g = saved ? clampGeom(saved, id) : defaultGeom(id);
+      if (saved?.restore) el._restoreGeom = saved.restore;
+      applyGeom(el, g);
+      el.classList.remove("hidden");
+      el.setAttribute("aria-hidden", "false");
+    }
+    focusWindow(el);
+    syncWindowTools();
+  }
+
+  function closeWindow(id) {
+    const el = $(id);
+    if (!el || el.classList.contains("hidden")) return;
+    saveGeom(el);
+    el.classList.add("hidden");
+    el.setAttribute("aria-hidden", "true");
+    syncWindowTools();
+  }
+
+  function toggleWindow(id) {
+    const el = $(id);
+    if (!el) return;
+    if (el.classList.contains("hidden")) openWindow(id);
+    else { focusWindow(el); closeWindow(id); }
+  }
+
+  function maximizeWindow(el) {
+    if (!el) return;
+    if (el.classList.contains("maximized")) {
+      const g = el._restoreGeom || defaultGeom(el.id);
+      applyGeom(el, clampGeom(g, el.id));
+    } else {
+      el._restoreGeom = currentGeom(el);
+      applyGeom(el, maximizedGeom(el.id));
+    }
+    focusWindow(el);
+    saveGeom(el);
+  }
+
+  function showConsolePanel() { openWindow("consolePanel"); }
+  function hideConsolePanel() { closeWindow("consolePanel"); }
+  function showAnalyzerPanel() { openWindow("analyzer"); refreshCapView(); }
+  function hideAnalyzerPanel() { closeWindow("analyzer"); }
+
+  $("consoleToolBtn").addEventListener("click", () => toggleWindow("consolePanel"));
+  $("analyzerToolBtn").addEventListener("click", () => toggleWindow("analyzer"));
+  $("consoleClearBtn").addEventListener("click", () => {
+    if (!activeConsole) return;
+    cliHistory[activeConsole] = welcome(activeConsole);
+    renderConsoleBody();
+  });
+
+  document.querySelectorAll(".float-window").forEach((el) => {
+    el.addEventListener("mousedown", () => focusWindow(el), true);
+  });
+
+  document.querySelectorAll(".win-drag").forEach((head) => {
+    head.addEventListener("mousedown", (e) => {
+      if (e.button !== 0 || e.target.closest("button, input, select, .menu")) return;
+      const el = head.closest(".float-window");
+      if (!el || el.classList.contains("maximized")) return;
+      e.preventDefault();
+      focusWindow(el);
+      const g = currentGeom(el);
+      const sx = e.clientX, sy = e.clientY, sl = g.left, st = g.top;
+      const move = (ev) => {
+        const b = windowBounds(el.id);
+        const maxLeft = Math.max(8, window.innerWidth - g.width - 8);
+        const maxTop = Math.max(b.topMin, b.bottom - g.height);
+        el.style.left = `${Math.round(Math.max(8, Math.min(sl + ev.clientX - sx, maxLeft)))}px`;
+        el.style.top = `${Math.round(Math.max(b.topMin, Math.min(st + ev.clientY - sy, maxTop)))}px`;
+      };
+      const up = () => {
+        window.removeEventListener("mousemove", move);
+        window.removeEventListener("mouseup", up);
+        saveGeom(el);
+      };
+      window.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", up);
+    });
+  });
+
+  document.querySelectorAll(".win-resize").forEach((handle) => {
+    handle.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const el = handle.closest(".float-window");
+      if (!el || el.classList.contains("maximized")) return;
+      focusWindow(el);
+      const g = currentGeom(el);
+      const sx = e.clientX, sy = e.clientY, sw = g.width, sh = g.height;
+      const minW = Math.min(360, Math.max(300, window.innerWidth - 16));
+      const move = (ev) => {
+        const b = windowBounds(el.id);
+        const maxW = Math.max(minW, window.innerWidth - g.left - 8);
+        const maxH = Math.max(220, b.bottom - g.top);
+        el.style.width = `${Math.round(Math.max(minW, Math.min(sw + ev.clientX - sx, maxW)))}px`;
+        el.style.height = `${Math.round(Math.max(220, Math.min(sh + ev.clientY - sy, maxH)))}px`;
+      };
+      const up = () => {
+        window.removeEventListener("mousemove", move);
+        window.removeEventListener("mouseup", up);
+        saveGeom(el);
+      };
+      window.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", up);
+    });
+  });
+
+  document.querySelectorAll("[data-win][data-act]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const id = btn.dataset.win;
+      if (btn.dataset.act === "max") maximizeWindow($(id));
+      else closeWindow(id);
+    });
+  });
+
+  window.addEventListener("resize", () => {
+    document.querySelectorAll(".float-window:not(.hidden)").forEach((el) => {
+      if (el.classList.contains("maximized")) applyGeom(el, maximizedGeom(el.id));
+      else applyGeom(el, clampGeom(currentGeom(el), el.id));
+    });
+    syncWindowTools();
+  });
 
   // -------------------------------------------------------- CLI execution
   function renderCliSurfaces() {
@@ -3297,7 +3387,7 @@
     setSimState("ready");
     setInspectorTab("physical");
     setAnalyzerTab("packets");
-    syncBottomLayout();
+    syncWindowTools();
     renderConsoleBody();
     await Promise.all([loadCatalog(), loadCables()]);
     try {
@@ -3317,7 +3407,6 @@
       $("catalogList").innerHTML =
         `<div class="catalog-loading">Could not reach the NetLab backend: ${esc(e.message)}</div>`;
     }
-    window.addEventListener("resize", () => renderMinimap());
   }
 
   boot().catch((e) => {
