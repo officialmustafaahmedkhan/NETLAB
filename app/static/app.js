@@ -2316,7 +2316,10 @@
     const p = String(c.protocol || "").toLowerCase();
     if (p.includes("arp")) return "r-arp";
     if (p.includes("dhcp")) return "r-dhcp";
+    if (p.includes("dns")) return "r-dhcp";
     if (p.includes("icmp")) return "r-icmp";
+    if (p.includes("tcp")) return "r-ip";
+    if (p.includes("udp")) return "r-ip";
     return "r-ip";
   }
 
@@ -2364,6 +2367,20 @@
       const L = layers.find((x) => (x.name || "").startsWith("Dynamic Host"));
       return L && L.fields && L.fields.length ? L.fields[0][1] : c.summary;
     }
+    if (p === "DNS") {
+      const L = layers.find((x) => (x.name || "").startsWith("Domain Name System"));
+      if (!L) return c.summary || "";
+      const m = Object.fromEntries((L.fields || []).map((p) => [p[0], p[1]]));
+      if ((m.Type || "").toLowerCase() === "query") return `Standard query ${m["Transaction ID"] || ""} ${m["Query Type"] || "A"} ${m.Name || ""}`.trim();
+      if (m.Answer) return `Standard query response ${m["Transaction ID"] || ""} ${m["Query Type"] || "A"} ${m.Name || ""} ${m.Answer}`.trim();
+      return `Standard query response ${m["Transaction ID"] || ""} ${m["Response Code"] || "NXDOMAIN"} ${m.Name || ""}`.trim();
+    }
+    if (p === "TCP") {
+      const L = layers.find((x) => (x.name || "").startsWith("Transmission Control Protocol"));
+      if (!L) return c.summary || "";
+      const m = Object.fromEntries((L.fields || []).map((p) => [p[0], p[1]]));
+      return `${m["Source Port"]} → ${m["Destination Port"]} [${m.Flags}] Seq=${m["Sequence Number"]} Ack=${m["Acknowledgment Number"]} Win=${m.Window}`;
+    }
     return c.summary || (layers.length ? layers[layers.length - 1].name : "");
   }
 
@@ -2385,8 +2402,8 @@
     if ((m = cl.match(/^ip\.dst\s*==\s*(.+)$/))) return endpointIP(c, "dst") === m[1].trim();
     if ((m = cl.match(/^vlan\s*==\s*(\d+)$/))) return String(c.vlan || "") === m[1];
     if (cl === "vlan") return !!c.vlan;
-    if (["arp", "icmp", "dhcp", "ip", "udp", "eth", "ipv4", "ipv6"].includes(cl)) {
-      return proto === cl || protos.includes(cl) || (cl === "ip" && protos.includes("ip"));
+    if (["arp", "icmp", "dhcp", "dns", "tcp", "ip", "udp", "eth", "ipv4", "ipv6"].includes(cl)) {
+      return proto === cl || protos.includes(cl) || (cl === "ip" && protos.includes("ip")) || (cl === "udp" && protos.includes("udp")) || (cl === "tcp" && protos.includes("tcp"));
     }
     return `${c.from?.device || ""} ${c.to?.device || ""} ${c.summary || ""}`.toLowerCase().includes(cl);
   }

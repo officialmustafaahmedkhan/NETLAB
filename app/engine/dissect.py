@@ -28,12 +28,15 @@ from .packet import (
     ICMP_TIME_EXCEEDED,
     ICMP_DEST_UNREACHABLE,
     PROTO_ICMP,
+    PROTO_TCP,
     PROTO_UDP,
     ArpPacket,
     CaptureEntry,
     DhcpMessage,
+    DnsMessage,
     IcmpMessage,
     IpPacket,
+    TcpSegment,
 )
 
 # rough per-hop latency used to synthesize a plausible Time column (seconds).
@@ -115,6 +118,7 @@ def _layers(entry: CaptureEntry, total: int) -> List[dict]:
         proto_name = (
             "ICMP (1)" if ip.protocol == PROTO_ICMP
             else "UDP (17)" if ip.protocol == PROTO_UDP
+            else "TCP (6)" if ip.protocol == PROTO_TCP
             else str(ip.protocol)
         )
         layers.append({
@@ -172,6 +176,48 @@ def _layers(entry: CaptureEntry, total: int) -> List[dict]:
                         f"({_DHCP_TYPE_NAMES.get(inner.msg_type, '')})".strip(),
                 "fields": df,
                 "range": [off, total],
+            })
+        elif isinstance(inner, DnsMessage):
+            protocols += ["udp", "dns"]
+            layers.append({
+                "name": "User Datagram Protocol",
+                "fields": [
+                    ["Source Port", str(ip.src_port or 53)],
+                    ["Destination Port", str(ip.dst_port or 53)],
+                    ["Length", str(total - off)],
+                ],
+                "range": [off, off + 8],
+            })
+            off += 8
+            fields = [
+                ["Transaction ID", f"0x{inner.query_id:04x}"],
+                ["Type", "Query" if inner.qr == "query" else "Response"],
+                ["Name", inner.name],
+                ["Query Type", inner.qtype],
+                ["Response Code", inner.rcode],
+            ]
+            if inner.answer_ip:
+                fields += [["Answer", inner.answer_ip], ["TTL", str(inner.ttl)]]
+            layers.append({
+                "name": f"Domain Name System ({'query' if inner.qr == 'query' else 'response'})",
+                "fields": fields,
+                "range": [off, total],
+            })
+        elif isinstance(inner, TcpSegment):
+            protocols.append("tcp")
+            flags = inner.flags.replace(",", ", ")
+            layers.append({
+                "name": "Transmission Control Protocol",
+                "fields": [
+                    ["Source Port", str(inner.src_port)],
+                    ["Destination Port", str(inner.dst_port)],
+                    ["Sequence Number", str(inner.seq)],
+                    ["Acknowledgment Number", str(inner.ack)],
+                    ["Flags", flags],
+                    ["Window", str(inner.window)],
+                    ["Payload Length", str(inner.payload_len)],
+                ],
+                "range": [off, min(off + 20, total)],
             })
 
     return _with_frame(entry, total, protocols, layers)

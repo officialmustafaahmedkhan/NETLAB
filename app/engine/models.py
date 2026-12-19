@@ -215,11 +215,13 @@ class Host(Device):
         self.add_interface("eth0")
         self.gateway: Optional[str] = None
         self.gateway6: Optional[str] = None
+        self.dns_server: Optional[str] = None
         self.arp_table: Dict[str, str] = {}  # ip -> mac
         # IP packets waiting for ARP resolution, keyed by next-hop ip
         self.pending: Dict[str, list] = {}
         self.dhcp_enabled: bool = False  # eth0 set to learn its address via DHCP
         self.dhcp_lease: Optional[dict] = None  # last lease granted to this host
+        self.dns_local: Dict[str, str] = {}  # simple local DNS A records
 
     @property
     def primary(self) -> Interface:

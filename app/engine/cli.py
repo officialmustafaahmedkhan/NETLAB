@@ -139,10 +139,13 @@ class CLISession:
         return f"{h}#"
 
     def export_state(self) -> dict:
+        pool = self.pool
+        if pool is not None and not isinstance(pool, str):
+            pool = getattr(pool, "name", None)
         return {
             "mode": self.mode,
             "iface": self.iface.name if self.iface is not None else None,
-            "pool": self.pool,
+            "pool": pool,
             "acl_name": self.acl_name,
             "router_proto": self.router_proto,
             "line_id": self.line_id,
@@ -155,7 +158,11 @@ class CLISession:
             self.mode = mode
         iface_name = state.get("iface")
         self.iface = self.device.interfaces.get(iface_name) if iface_name else None
-        self.pool = state.get("pool")
+        pool = state.get("pool")
+        if isinstance(pool, str):
+            self.pool = getattr(self.device, "dhcp_pools", {}).get(pool)
+        else:
+            self.pool = pool
         self.acl_name = state.get("acl_name")
         self.router_proto = state.get("router_proto", "ospf")
         self.line_id = state.get("line_id")
@@ -246,21 +253,31 @@ class CLISession:
         return ""
 
     def _user(self, parts):
-        cmd = _match(parts[0], "enable", "ping", "traceroute", "show", "exit")
+        cmd = _match(parts[0], "enable", "ping", "traceroute", "tracert", "show", "exit", "ipconfig", "nslookup", "arp", "tcping", "telnet", "netstat")
         if cmd == "enable":
             self.mode = PRIV
             return ""
         if cmd == "ping":
             return self._ping(parts)
-        if cmd == "traceroute":
+        if cmd in ("traceroute", "tracert"):
             return self._traceroute(parts)
+        if cmd == "ipconfig":
+            return self._ipconfig(parts)
+        if cmd == "nslookup":
+            return self._nslookup(parts)
+        if cmd == "arp":
+            return self._arp_cmd(parts)
+        if cmd in ("tcping", "telnet"):
+            return self._tcping(parts)
+        if cmd == "netstat":
+            return self._netstat(parts)
         if cmd == "show":
             return self._show(parts)
         return "% Invalid input - type ? for a list of commands"
 
     def _priv(self, parts):
-        cmd = _match(parts[0], "configure", "ping", "traceroute", "show", "disable",
-                     "write", "reload", "clear")
+        cmd = _match(parts[0], "configure", "ping", "traceroute", "tracert", "show", "disable",
+                     "write", "reload", "clear", "ipconfig", "nslookup", "arp", "tcping", "telnet", "netstat")
         if cmd == "configure":
             self.mode = CONFIG
             return "Enter configuration commands, one per line. End with CNTL/Z."
@@ -269,8 +286,18 @@ class CLISession:
             return ""
         if cmd == "ping":
             return self._ping(parts)
-        if cmd == "traceroute":
+        if cmd in ("traceroute", "tracert"):
             return self._traceroute(parts)
+        if cmd == "ipconfig":
+            return self._ipconfig(parts)
+        if cmd == "nslookup":
+            return self._nslookup(parts)
+        if cmd == "arp":
+            return self._arp_cmd(parts)
+        if cmd in ("tcping", "telnet"):
+            return self._tcping(parts)
+        if cmd == "netstat":
+            return self._netstat(parts)
         if cmd == "clear":
             return self._clear(parts)
         if cmd == "show":
@@ -1111,8 +1138,11 @@ class CLISession:
         if not res["ok"]:
             return f"% {res['error']}"
         dots = "".join("!" if r["reply"] else "." for r in res["results"])
+        shown = parts[1]
+        if res.get("target") and res.get("dst") and res["target"] != res["dst"]:
+            shown = f"{res['target']} [{res['dst']}]"
         return (
-            f"Pinging {parts[1]} with 4 packets:\n{dots}\n"
+            f"Pinging {shown} with 4 packets:\n{dots}\n"
             f"Success rate is {100 - res['loss_pct']:.0f} percent "
             f"({res['received']}/{res['sent']})"
         )
@@ -1126,12 +1156,109 @@ class CLISession:
         res = self.network.traceroute(self.device.name, parts[1])
         if not res["ok"]:
             return f"% {res['error']}"
-        rows = [f"Tracing the route to {parts[1]}", ""]
+        rows = [f"Tracing the route to {res.get('target', parts[1])}" + (f" [{res['dst']}]" if res.get('target') != res.get('dst') else ""), ""]
         for hop in res["hops"]:
             target = hop["hop"] if hop["hop"] else "* * *  Request timed out"
             rows.append(f"  {hop['ttl']:<3} {target}")
         if not res["reached"]:
             rows.append("  (destination not reached)")
+        return "\n".join(rows)
+
+    def _ipconfig(self, parts):
+        if not isinstance(self.device, Host):
+            return "% ipconfig is only supported from hosts in this simulator"
+        h = self.device
+        iface = h.primary
+        lines = ["Windows IP Configuration", "", f"Ethernet adapter {iface.name}:", ""]
+        mask = 'Unassigned'
+        if getattr(iface, 'prefix', None) is not None:
+            try:
+                import ipaddress as _ip
+                mask = str(_ip.IPv4Network(f'0.0.0.0/{iface.prefix}').netmask)
+            except Exception:
+                mask = str(iface.prefix)
+        lines.append(f"   IPv4 Address. . . . . . . . . . . : {iface.ip or 'Unassigned'}")
+        lines.append(f"   Subnet Mask . . . . . . . . . . . : {mask}")
+        lines.append(f"   Default Gateway . . . . . . . . . : {h.gateway or ''}")
+        lines.append(f"   DNS Server  . . . . . . . . . . . : {getattr(h, 'dns_server', None) or ''}")
+        lines.append(f"   MAC Address . . . . . . . . . . . : {iface.mac}")
+        if len(parts) > 1 and parts[1].lower() in ("/all", "all"):
+            lease = getattr(h, "dhcp_lease", None)
+            lines.append(f"   DHCP Enabled. . . . . . . . . . . : {'Yes' if getattr(h, 'dhcp_enabled', False) else 'No'}")
+            if lease:
+                lines.append(f"   DHCP Lease IP . . . . . . . . . . : {lease.get('ip', '')}")
+        return "\n".join(lines)
+
+    def _nslookup(self, parts):
+        if len(parts) < 2:
+            raise ValueError("Incomplete command")
+        if not isinstance(self.device, Host):
+            return "% nslookup is only supported from hosts in this simulator"
+        res = self.network.nslookup(self.device.name, parts[1])
+        if not res.get("ok"):
+            return f"% {res.get('error', 'lookup failed')}"
+        lines = [f"Server:  {res.get('server', '')}", f"Name:    {res.get('name', parts[1])}"]
+        if res.get("address"):
+            lines.append(f"Address: {res['address']}")
+        else:
+            lines.append("*** Non-existent domain")
+        return "\n".join(lines)
+
+    def _arp_cmd(self, parts):
+        # Windows-style `arp -a` maps to show arp for hosts.
+        if not isinstance(self.device, Host):
+            return "% arp is only supported from hosts in this simulator"
+        return self._show_arp()
+
+    def _tcping(self, parts):
+        # Supports: tcping <host> <port>  and  telnet <host> <port>
+        if len(parts) < 3:
+            name = parts[0].lower() if parts else "tcping"
+            if name == "telnet":
+                raise ValueError("Incomplete command (usage: telnet <host> <port>)")
+            raise ValueError("Incomplete command (usage: tcping <host> <port>)")
+        if not isinstance(self.device, Host):
+            return f"% {parts[0]} is only supported from hosts in this simulator"
+        try:
+            port = int(parts[2])
+        except Exception:
+            raise ValueError("Invalid port")
+        res = self.network.tcp_connect(self.device.name, parts[1], port)
+        if not res.get("ok"):
+            return f"% {res.get('error', 'failed')}"
+        target = res.get("target", parts[1])
+        dst = res.get("dst", target)
+        shown = f"{target} [{dst}]" if target != dst else target
+        if parts[0].lower() == "telnet":
+            if res.get("established"):
+                return f"Connecting To {shown}...Could not open connection to the host, on port {port}: Connect failed" if False else f"Connecting To {shown}...Connected (simulated TCP handshake complete)."
+            return f"Connecting To {shown}...Could not open connection to the host, on port {port}: Connect failed"
+        state = "Established" if res.get("established") else "Failed"
+        return f"TCP connect to {shown}:{port} -> {state}"
+
+    def _netstat(self, parts):
+        if not isinstance(self.device, Host):
+            return "% netstat is only supported from hosts in this simulator"
+        rows = ["", "Active Connections", "", "  Proto  Local Address          Foreign Address        State"]
+        local = self.device.primary.ip or "0.0.0.0"
+        # show recent simulated TCP result if any
+        cap = getattr(self.network, "last_capture", []) or []
+        seen = set()
+        for c in cap:
+            p = c.to_dict() if hasattr(c, "to_dict") else c
+            if p.get("protocol") != "TCP":
+                continue
+            summ = p.get("summary", "")
+            # rough parse
+            if "SYN" in summ and "ACK" in summ:
+                key = ("TCP", local, summ)
+                if key in seen: continue
+                seen.add(key)
+                rows.append(f"  TCP    {local}:40000        {p.get('to',{}).get('device','?')}:80           ESTABLISHED")
+        if len(rows) == 4:
+            rows.append("  (no active TCP connections captured)")
+        rows.append("")
+        rows.append("  UDP    DNS queries use UDP/53 (use nslookup to generate)")
         return "\n".join(rows)
 
     def _clear(self, parts):

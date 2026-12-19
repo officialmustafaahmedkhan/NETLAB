@@ -11,11 +11,15 @@ from typing import List
 from .packet import (
     ETHERTYPE_ARP,
     ETHERTYPE_IPV4,
+    PROTO_TCP,
+    PROTO_UDP,
     ArpPacket,
     CaptureEntry,
     DhcpMessage,
+    DnsMessage,
     IcmpMessage,
     IpPacket,
+    TcpSegment,
 )
 
 _ETHERTYPE_VLAN = 0x8100
@@ -82,11 +86,59 @@ def _udp_bytes(ip: IpPacket, payload: bytes) -> bytes:
     return struct.pack("!HHHH", src_port, dst_port, length, 0) + payload
 
 
+def _dns_bytes(dns: DnsMessage) -> bytes:
+    # Very small DNS encoder: header + one question (+ one A answer for responses).
+    flags = 0x0100 if dns.qr == "query" else 0x8180  # RD / standard response, no error
+    if dns.qr != "query" and not dns.answer_ip:
+        flags = 0x8183  # NXDOMAIN-like
+    qdcount = 1
+    ancount = 1 if (dns.qr != "query" and dns.answer_ip) else 0
+    out = struct.pack("!HHHHHH", dns.query_id & 0xFFFF, flags, qdcount, ancount, 0, 0)
+    for part in (dns.name or "").strip(".").split("."):
+        if not part:
+            continue
+        try:
+            b = part.encode("ascii", errors="ignore")[:63]
+        except Exception:
+            b = part.encode("utf-8", errors="ignore")[:63]
+        out += bytes([len(b)]) + b
+    out += b"\x00"
+    qtype = 1  # A
+    out += struct.pack("!HH", qtype, 1)  # IN
+    if ancount:
+        out += b"\xc0\x0c"  # pointer to name
+        out += struct.pack("!HHIH", 1, 1, max(0, int(dns.ttl)), 4)
+        out += _ip_bytes(dns.answer_ip or "0.0.0.0")
+    return out
+
+
+def _tcp_bytes(ip: IpPacket, tcp: TcpSegment) -> bytes:
+    src = tcp.src_port or (ip.src_port or 0)
+    dst = tcp.dst_port or (ip.dst_port or 0)
+    seq = tcp.seq & 0xFFFFFFFF
+    ack = tcp.ack & 0xFFFFFFFF
+    flags = 0
+    for name, bit in (("FIN", 0x01), ("SYN", 0x02), ("RST", 0x04), ("PSH", 0x08), ("ACK", 0x10)):
+        if name in (tcp.flags or "").upper():
+            flags |= bit
+    data_offset = (5 << 4)  # 20 bytes
+    window = tcp.window & 0xFFFF
+    hdr = struct.pack("!HHIIBBHHH", src, dst, seq, ack, data_offset, flags, window, 0, 0)
+    # checksum with pseudo-header
+    pseudo = struct.pack("!4s4sBBH", _ip_bytes(ip.src_ip), _ip_bytes(ip.dst_ip), 0, PROTO_TCP, len(hdr))
+    chk = _checksum(pseudo + hdr)
+    return struct.pack("!HHIIBBHHH", src, dst, seq, ack, data_offset, flags, window, chk, 0)
+
+
 def _ipv4_bytes(ip: IpPacket) -> bytes:
     if isinstance(ip.payload, IcmpMessage):
         l4 = _icmp_bytes(ip.payload)
     elif isinstance(ip.payload, DhcpMessage):
         l4 = _udp_bytes(ip, _dhcp_bytes(ip.payload))
+    elif isinstance(ip.payload, DnsMessage):
+        l4 = _udp_bytes(ip, _dns_bytes(ip.payload))
+    elif isinstance(ip.payload, TcpSegment):
+        l4 = _tcp_bytes(ip, ip.payload)
     else:
         l4 = b""
     total_len = 20 + len(l4)

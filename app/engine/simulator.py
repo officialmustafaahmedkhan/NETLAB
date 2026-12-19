@@ -45,13 +45,16 @@ from .packet import (
     ICMP_ECHO_REQUEST,
     ICMP_TIME_EXCEEDED,
     PROTO_ICMP,
+    PROTO_TCP,
     PROTO_UDP,
     ArpPacket,
     CaptureEntry,
     DhcpMessage,
+    DnsMessage,
     Frame,
     IcmpMessage,
     IpPacket,
+    TcpSegment,
 )
 
 MAX_EVENTS = 2000
@@ -286,6 +289,12 @@ class Network:
         bgp_mod.compute(self)
         igp_mod.compute(self)
 
+        original = dst_ip
+        resolved = self.resolve_name(dst_ip)
+        if resolved is None:
+            return {"ok": False, "error": f"Could not resolve {dst_ip}"}
+        dst_ip = resolved
+
         results = []
         all_capture: List[CaptureEntry] = []
         for seq in range(1, count + 1):
@@ -323,6 +332,7 @@ class Network:
             "ok": True,
             "src": src,
             "dst": dst_ip,
+            "target": original,
             "sent": count,
             "received": received,
             "loss_pct": round(100 * (count - received) / count, 1),
@@ -341,6 +351,11 @@ class Network:
         self.compute_ospf()
         bgp_mod.compute(self)
         igp_mod.compute(self)
+        original = dst_ip
+        resolved = self.resolve_name(dst_ip)
+        if resolved is None:
+            return {"ok": False, "error": f"Could not resolve {dst_ip}"}
+        dst_ip = resolved
 
         hops: List[dict] = []
         all_capture: List[CaptureEntry] = []
@@ -373,10 +388,98 @@ class Network:
             "ok": True,
             "src": src,
             "dst": dst_ip,
+            "target": original,
             "reached": reached,
             "hops": hops,
             "capture": dissect_mod.capture_list(all_capture),
         }
+
+    # ------------------------------------------------------------------- DNS
+    def _dns_table(self) -> dict:
+        table = {}
+        for dev in self.devices.values():
+            # explicit local records
+            for name, ip in getattr(dev, "dns_local", {}).items():
+                if name and ip:
+                    table[name.lower().rstrip('.')] = ip
+            # device hostname resolves to first configured IPv4
+            ips = []
+            for iface in dev.interfaces.values():
+                if iface.ip:
+                    ips.append(iface.ip)
+            if ips:
+                table[dev.hostname.lower()] = ips[0]
+                table[dev.name.lower()] = ips[0]
+                # common lab alias: pc1.lab
+                table[f"{dev.hostname.lower()}.lab"] = ips[0]
+        return table
+
+    def resolve_name(self, name: str) -> Optional[str]:
+        if not name:
+            return None
+        # raw IPv4
+        parts = name.split(".")
+        if len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts):
+            return name
+        return self._dns_table().get(name.lower().rstrip('.'))
+
+    def nslookup(self, src: str, name: str) -> dict:
+        host = self.devices.get(src)
+        if not isinstance(host, Host):
+            return {"ok": False, "error": f"{src} is not a host"}
+        if host.primary.ip is None:
+            return {"ok": False, "error": f"{src} has no IP address"}
+        self.compute_spanning_tree()
+        target = name.strip()
+        if not target:
+            return {"ok": False, "error": "missing name"}
+        # direct local resolution (simulated resolver)
+        ip = self.resolve_name(target)
+        capture: List[CaptureEntry] = []
+        queue: deque = deque()
+        ctx = {"step": [0], "dns_replies": []}
+        # emit a DNS query/response pair for visibility in analyzer
+        server = host.dns_server or host.gateway or "1.1.1.1"
+        qid = abs(hash((src, target, len(self.last_capture)))) & 0xFFFF or 1
+        q = DnsMessage(query_id=qid, qr="query", name=target, qtype="A")
+        r = DnsMessage(query_id=qid, qr="response", name=target, qtype="A", answer_ip=ip, rcode="NOERROR" if ip else "NXDOMAIN")
+        src_ip = host.primary.ip
+        # query
+        qpkt = IpPacket(src_ip, server, PROTO_UDP, q, src_port=53000, dst_port=53)
+        self._host_send_ip(host, qpkt, capture, queue, ctx)
+        self._run(queue, capture, ctx)
+        # synthesize response as a captured frame if no real DNS server answered
+        if ip and not ctx.get("dns_answered"):
+            rpkt = IpPacket(server, src_ip, PROTO_UDP, r, src_port=53, dst_port=53000)
+            # record a synthetic response visible to analyzer/capture
+            frame = Frame("0000.0000.0000", host.primary.mac, rpkt, ETHERTYPE_IPV4)
+            capture.append(CaptureEntry(ctx["step"][0] + 1, "DNS", "resolver", host.name, host.primary.name, frame))
+        self.last_capture = list(capture)
+        return {"ok": True, "name": target, "address": ip, "server": server, "capture": dissect_mod.capture_list(capture)}
+
+    def tcp_connect(self, src: str, dst_ip: str, port: int = 80) -> dict:
+        host = self.devices.get(src)
+        if not isinstance(host, Host):
+            return {"ok": False, "error": f"{src} is not a host"}
+        if host.primary.ip is None:
+            return {"ok": False, "error": f"{src} has no IP address"}
+        self.compute_spanning_tree()
+        original = dst_ip
+        resolved = self.resolve_name(dst_ip)
+        if resolved is None:
+            return {"ok": False, "error": f"Could not resolve {dst_ip}"}
+        dst_ip = resolved
+        capture: List[CaptureEntry] = []
+        queue: deque = deque()
+        ctx = {"step": [0], "tcp_established": []}
+        syn = TcpSegment(src_port=40000, dst_port=int(port), seq=1, ack=0, flags="SYN")
+        ip = IpPacket(host.primary.ip, dst_ip, PROTO_TCP, syn, src_port=40000, dst_port=int(port))
+        self._host_send_ip(host, ip, capture, queue, ctx)
+        self._run(queue, capture, ctx)
+        self.last_capture = list(capture)
+        established = len(ctx.get("tcp_established", [])) > 0
+        return {"ok": True, "src": src, "dst": dst_ip, "target": original, "port": int(port),
+                "established": established, "capture": dissect_mod.capture_list(capture)}
 
     # ----------------------------------------------------------- CDP / LLDP
     _CAP = {"router": "R", "switch": "S", "host": "H"}
@@ -690,25 +793,52 @@ class Network:
             self._handle_arp(host, iface, frame.payload, capture, queue, ctx)
             return
         ip: IpPacket = frame.payload
-        if isinstance(ip.payload, DhcpMessage):
-            self._host_dhcp(host, iface, ip.payload, capture, queue, ctx)
+        inner = ip.payload
+        if isinstance(inner, DhcpMessage):
+            self._host_dhcp(host, iface, inner, capture, queue, ctx)
             return
         if frame.dst_mac != iface.mac:
             return
         if ip.dst_ip != iface.ip:
             return
-        if ip.payload.icmp_type == ICMP_ECHO_REQUEST:
-            reply = IpPacket(
-                src_ip=iface.ip,
-                dst_ip=ip.src_ip,
-                protocol=PROTO_ICMP,
-                payload=IcmpMessage(ICMP_ECHO_REPLY, ip.payload.identifier, ip.payload.sequence),
-            )
-            self._host_send_ip(host, reply, capture, queue, ctx)
-        elif ip.payload.icmp_type == ICMP_ECHO_REPLY:
-            ctx["echo_replies"].append(ip)
-        elif ip.payload.icmp_type == ICMP_TIME_EXCEEDED:
-            ctx.setdefault("ttl_exceeded", []).append(ip.src_ip)
+        if isinstance(inner, IcmpMessage):
+            if inner.icmp_type == ICMP_ECHO_REQUEST:
+                reply = IpPacket(
+                    src_ip=iface.ip,
+                    dst_ip=ip.src_ip,
+                    protocol=PROTO_ICMP,
+                    payload=IcmpMessage(ICMP_ECHO_REPLY, inner.identifier, inner.sequence),
+                )
+                self._host_send_ip(host, reply, capture, queue, ctx)
+            elif inner.icmp_type == ICMP_ECHO_REPLY:
+                ctx["echo_replies"].append(ip)
+            elif inner.icmp_type == ICMP_TIME_EXCEEDED:
+                ctx.setdefault("ttl_exceeded", []).append(ip.src_ip)
+            return
+        if isinstance(inner, DnsMessage):
+            # Answer DNS queries if this host has local records / acts as resolver.
+            if inner.qr == "query":
+                ans_ip = host.dns_local.get(inner.name.lower().rstrip('.')) or self.resolve_name(inner.name)
+                reply = DnsMessage(query_id=inner.query_id, qr="response", name=inner.name, qtype=inner.qtype,
+                                   answer_ip=ans_ip, rcode="NOERROR" if ans_ip else "NXDOMAIN")
+                rpkt = IpPacket(iface.ip, ip.src_ip, PROTO_UDP, reply, src_port=53, dst_port=ip.src_port or 53)
+                self._host_send_ip(host, rpkt, capture, queue, ctx)
+            else:
+                ctx.setdefault("dns_replies", []).append(inner)
+                ctx["dns_answered"] = True
+            return
+        if isinstance(inner, TcpSegment):
+            flags = (inner.flags or "").upper()
+            if "SYN" in flags and "ACK" not in flags:
+                synack = TcpSegment(src_port=inner.dst_port, dst_port=inner.src_port, seq=1000, ack=inner.seq + 1, flags="SYN,ACK")
+                self._host_send_ip(host, IpPacket(iface.ip, ip.src_ip, PROTO_TCP, synack, src_port=inner.dst_port, dst_port=inner.src_port), capture, queue, ctx)
+            elif "SYN" in flags and "ACK" in flags:
+                ack = TcpSegment(src_port=inner.dst_port, dst_port=inner.src_port, seq=inner.ack, ack=inner.seq + 1, flags="ACK")
+                self._host_send_ip(host, IpPacket(iface.ip, ip.src_ip, PROTO_TCP, ack, src_port=inner.dst_port, dst_port=inner.src_port), capture, queue, ctx)
+                ctx.setdefault("tcp_established", []).append((ip.src_ip, inner.src_port))
+            elif "ACK" in flags and "FIN" not in flags:
+                ctx.setdefault("tcp_established", []).append((ip.src_ip, inner.src_port))
+            return
 
     def _host_send_ip(self, host: Host, ip: IpPacket, capture, queue, ctx):
         out = host.primary
@@ -1234,6 +1364,8 @@ class Network:
             iface.set_ip(msg.your_ip, str(msg.prefix))
             if msg.gateway:
                 host.gateway = msg.gateway
+            if msg.dns:
+                host.dns_server = msg.dns
             lease = {"ip": msg.your_ip, "prefix": msg.prefix, "gateway": msg.gateway, "dns": msg.dns}
             host.dhcp_lease = lease
             ctx["dhcp_lease"] = lease

@@ -19,6 +19,7 @@ ARP_REQUEST = 1
 ARP_REPLY = 2
 
 PROTO_ICMP = 1
+PROTO_TCP = 6
 PROTO_UDP = 17
 
 ICMP_ECHO_REQUEST = 8
@@ -88,11 +89,49 @@ class DhcpMessage:
 
 
 @dataclass
+class DnsMessage:
+    """Small simulated DNS message (query/response) carried over UDP/53."""
+
+    query_id: int
+    qr: str  # "query" | "response"
+    name: str
+    qtype: str = "A"
+    answer_ip: Optional[str] = None
+    ttl: int = 60
+    rcode: str = "NOERROR"
+
+    def summary(self) -> str:
+        if self.qr == "query":
+            return f"DNS Standard query 0x{self.query_id:04x} {self.qtype} {self.name}"
+        if self.answer_ip:
+            return f"DNS Standard query response 0x{self.query_id:04x} {self.qtype} {self.name} A {self.answer_ip}"
+        return f"DNS Standard query response 0x{self.query_id:04x} {self.rcode} {self.name}"
+
+
+@dataclass
+class TcpSegment:
+    """Simplified TCP segment for lab simulation (handshake/flags)."""
+
+    src_port: int
+    dst_port: int
+    seq: int = 0
+    ack: int = 0
+    flags: str = "SYN"  # e.g. SYN, SYN,ACK, ACK, FIN,ACK, RST
+    window: int = 8192
+    payload_len: int = 0
+
+    def summary(self) -> str:
+        bits = self.flags.replace(",", " ").strip()
+        extra = f" Len={self.payload_len}" if self.payload_len else ""
+        return f"{self.src_port} -> {self.dst_port} [{bits}] Seq={self.seq} Ack={self.ack} Win={self.window}{extra}"
+
+
+@dataclass
 class IpPacket:
     src_ip: str
     dst_ip: str
     protocol: int
-    payload: Union[IcmpMessage, "DhcpMessage"]
+    payload: Union[IcmpMessage, DhcpMessage, DnsMessage, TcpSegment]
     ttl: int = 64
     src_port: Optional[int] = None
     dst_port: Optional[int] = None
@@ -135,10 +174,19 @@ class CaptureEntry:
         if isinstance(payload, ArpPacket):
             return "ARP"
         if isinstance(payload, IpPacket):
-            if isinstance(payload.payload, DhcpMessage):
+            inner = payload.payload
+            if isinstance(inner, DhcpMessage):
                 return "DHCP"
-            if isinstance(payload.payload, IcmpMessage):
+            if isinstance(inner, DnsMessage):
+                return "DNS"
+            if isinstance(inner, TcpSegment):
+                return "TCP"
+            if isinstance(inner, IcmpMessage):
                 return "ICMP"
+            if payload.protocol == PROTO_UDP:
+                return "UDP"
+            if payload.protocol == PROTO_TCP:
+                return "TCP"
         return "IPv4"
 
     def to_dict(self) -> dict:
@@ -168,7 +216,14 @@ def frame_to_dict(frame: Frame) -> dict:
         body = {"kind": "arp", **asdict(payload)}
     else:
         inner = payload.payload
-        sub = {"kind": "dhcp" if isinstance(inner, DhcpMessage) else "icmp", **asdict(inner)}
+        if isinstance(inner, DhcpMessage):
+            sub = {"kind": "dhcp", **asdict(inner)}
+        elif isinstance(inner, DnsMessage):
+            sub = {"kind": "dns", **asdict(inner)}
+        elif isinstance(inner, TcpSegment):
+            sub = {"kind": "tcp", **asdict(inner)}
+        else:
+            sub = {"kind": "icmp", **asdict(inner)}
         body = {
             "kind": "ip",
             "src_ip": payload.src_ip,
@@ -195,8 +250,13 @@ def frame_from_dict(data: dict) -> Frame:
         packet = ArpPacket(**_without(body, "kind"))
     elif kind == "ip":
         sub = body.get("payload") or {}
-        if sub.get("kind") == "dhcp":
+        sk = sub.get("kind")
+        if sk == "dhcp":
             inner = DhcpMessage(**_without(sub, "kind"))
+        elif sk == "dns":
+            inner = DnsMessage(**_without(sub, "kind"))
+        elif sk == "tcp":
+            inner = TcpSegment(**_without(sub, "kind"))
         else:
             inner = IcmpMessage(**_without(sub, "kind"))
         packet = IpPacket(
