@@ -72,6 +72,7 @@ class Interface:
     parent: Optional[str] = None  # physical interface name this subinterface rides on
     dot1q_vlan: Optional[int] = None  # 802.1Q VLAN tag (None when not yet set)
     dot1q_native: bool = False  # treat untagged frames on the parent as this VLAN
+    clock_rate: Optional[int] = None  # serial interface clock rate (bps)
     link: Optional["Link"] = field(default=None, repr=False)
     device: Optional["Device"] = field(default=None, repr=False)
 
@@ -201,6 +202,7 @@ class Device:
                     "parent": i.parent,
                     "dot1q_vlan": i.dot1q_vlan,
                     "dot1q_native": i.dot1q_native,
+                    "clock_rate": i.clock_rate,
                 }
                 for i in self.interfaces.values()
             ],

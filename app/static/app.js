@@ -377,7 +377,7 @@
       line.appendChild(title);
       line.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (mode === "delete") {
+        if (mode === "delete" || mode === "wire-delete") {
           deleteLink(ln);
           return;
         }
@@ -466,6 +466,9 @@
       hint.innerHTML = linkFirst
         ? `Source: <b>${esc(linkFirst)}</b>${linkFirstIface ? " / " + esc(shortIf(linkFirstIface)) : ""} — click the destination device.`
         : `Connection mode: <b>${esc(selectedCableLabel())}</b>. Click the source device.`;
+    } else if (mode === "wire-delete") {
+      hint.classList.remove("hidden");
+      hint.textContent = "Remove wire mode: click a cable/wire to remove it (devices stay intact).";
     } else if (mode === "delete") {
       hint.classList.remove("hidden");
       hint.textContent = "Delete mode: click a device or a cable to remove it.";
@@ -870,6 +873,10 @@
   }
 
   function onNodeClick(d, evt) {
+    if (mode === "wire-delete") {
+      toast("Remove wire mode: click a cable/wire, not a device.");
+      return;
+    }
     if (mode === "delete") {
       deleteDevice(d.name);
       return;
@@ -1099,10 +1106,12 @@
     hideIfacePicker(null);
     if (typeof closeMenus === 'function') closeMenus();
     document.getElementById("linkBtn")?.classList.toggle("active", mode === "link");
+    document.getElementById("removeWireBtn")?.classList.toggle("active", mode === "wire-delete");
     document.getElementById("deleteBtn")?.classList.toggle("active", mode === "delete");
     const hint = document.getElementById('hint');
     if (hint) {
       if (mode === 'link') hint.innerHTML = `Connection mode: <b>${esc(selectedCableLabel())}</b>. Click source device, pick interface, then destination device/interface.`;
+      else if (mode === 'wire-delete') hint.innerHTML = `Remove wire mode: click any cable/wire to remove it (devices stay intact).`;
       else if (mode === 'delete') hint.innerHTML = `Delete mode: click a device or a connection to remove it.`;
       else hint.innerHTML = `Choose a cable type, click <b>Connect</b>, then pick source device/interface and destination device/interface. Auto mode picks compatible interfaces.`;
     }
@@ -1120,6 +1129,7 @@
 
   document.getElementById("selectBtn")?.addEventListener("click", () => setMode("none"));
   document.getElementById("linkBtn")?.addEventListener("click", () => setMode(mode === "link" ? "none" : "link"));
+  $("removeWireBtn").addEventListener("click", () => setMode(mode === "wire-delete" ? "none" : "wire-delete"));
   $("deleteBtn").addEventListener("click", () => setMode(mode === "delete" ? "select" : "delete"));
   $("cableTypeSelect").addEventListener("change", (e) => {
     selectedCableType = e.target.value || "auto";
@@ -1539,6 +1549,8 @@
       sel.value = best.name;
     }
     $("cfgGatewayRow").classList.toggle("hidden", d.kind !== "host");
+    $("cfgModeRow").classList.toggle("hidden", d.kind !== "host");
+    if (d.kind === "host") $("cfgMode").value = d.dhcp_enabled ? "dhcp" : "static";
     $("cfgVlanRow").classList.toggle("hidden", d.kind !== "switch");
     $("cfgGateway").value = d.gateway || "";
     $("cfgResult").hidden = true;
@@ -1572,8 +1584,10 @@
       const v6p = $("cfgIpv6Prefix").value.trim() || "64";
       const vlan = $("cfgVlan").value.trim();
       const shutdown = $("cfgShutdown").checked;
+      const hostDhcp = d.kind === "host" && $("cfgMode")?.value === "dhcp";
       lines.push(`interface ${iface.name}`);
-      if (ip) lines.push(`ip address ${ip} ${mask}`);
+      if (hostDhcp) lines.push("ip address dhcp");
+      else if (ip) lines.push(`ip address ${ip} ${mask}`);
       if (v6) lines.push(`ipv6 address ${v6}/${v6p}`);
       if (d.kind === "switch" && vlan) {
         lines.push("switchport mode access");
@@ -1585,8 +1599,9 @@
 
     if (d.kind === "host") {
       const gw = $("cfgGateway").value.trim();
+      const hostDhcp = $("cfgMode")?.value === "dhcp";
       if (gw) lines.push(`ip default-gateway ${gw}`);
-      else if (d.gateway) lines.push("no ip default-gateway");
+      else if (d.gateway && !hostDhcp) lines.push("no ip default-gateway");
     }
 
     if (!lines.length) {

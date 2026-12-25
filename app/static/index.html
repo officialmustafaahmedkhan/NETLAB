@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=netlab20" />
+  <link rel="stylesheet" href="/static/style.css?v=netlab21" />
 </head>
 <body>
   <!-- ============================================================ HEADER -->
@@ -127,7 +127,11 @@
               <svg class="ic" viewBox="0 0 24 24"><path d="M3 16l4-6 4 3 4-7 6 10"/><path d="M3 20h18"/></svg>
               <span>Analyzer</span>
             </button>
-            <button id="deleteBtn" class="tool tool-danger" type="button" title="Delete device or link">
+            <button id="removeWireBtn" class="tool" type="button" title="Remove a cable/wire only (devices stay intact)">
+              <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/><path d="M9 12l6 6M15 12l-6 6"/></svg>
+              Remove wire
+            </button>
+            <button id="deleteBtn" class="tool tool-danger" type="button" title="Delete device (or click a cable in delete mode)">
               <svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13"/></svg>
               Delete
             </button>
@@ -252,6 +256,12 @@
           <div class="section-eyebrow">Interface Configuration</div>
           <label class="field">Interface
             <select id="cfgIface"></select>
+          </label>
+          <label class="field hidden" id="cfgModeRow">IPv4 mode (end devices)
+            <select id="cfgMode">
+              <option value="static">Static IP</option>
+              <option value="dhcp">DHCP (request lease)</option>
+            </select>
           </label>
           <div class="field-grid">
             <label class="field">IPv4 address
@@ -563,6 +573,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
 
   <script src="/static/tutor_ai.js?v=netlab5"></script>
-  <script src="/static/app.js?v=netlab20"></script>
+  <script src="/static/app.js?v=netlab21"></script>
 </body>
 </html>

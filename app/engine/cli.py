@@ -8,6 +8,7 @@ its own CLISession holding the current mode and selected interface.
 from __future__ import annotations
 
 import ipaddress
+import re
 from typing import TYPE_CHECKING, List, Optional
 
 from . import bgp as bgp_mod
@@ -106,6 +107,7 @@ class CLISession:
         self.network = network
         self.mode = USER
         self.iface = None  # selected interface in config-if
+        self.iface_range = []  # selected interfaces for interface range
         self.pool = None  # selected DHCP pool in config-dhcp
         self.acl_name = None  # selected ACL in config-acl
         self.router_proto = "ospf"  # protocol of the current config-router block
@@ -242,6 +244,7 @@ class CLISession:
         if self.mode in (CONFIG_IF, CONFIG_DHCP, CONFIG_ROUTER, CONFIG_ACL, CONFIG_LINE, CONFIG_VLAN):
             self.mode = CONFIG
             self.iface = None
+            self.iface_range = []
             self.pool = None
             self.acl_name = None
             self.line_id = None
@@ -345,13 +348,38 @@ class CLISession:
         if cmd == "interface":
             if len(parts) < 2:
                 raise ValueError("Incomplete command")
+            # interface range fa0/1 - 10  |  interface range fa0/1-10
+            if len(parts) >= 3 and _match(parts[1], "range") == "range":
+                names = self._expand_interface_range(" ".join(parts[2:]))
+                ifaces = []
+                for nm in names:
+                    iface = self.device.get_interface(nm)
+                    if iface is None:
+                        iface = self._ensure_subinterface(nm)
+                    if iface is None:
+                        iface = self._ensure_svi(nm)
+                    # Skip ports that do not exist on this model so a broad
+                    # range like fa0/1-10 still works on a smaller switch.
+                    if iface is not None:
+                        ifaces.append(iface)
+                if not ifaces:
+                    raise ValueError(f"Invalid interface range ({names[0]})")
+                self.iface = ifaces[0]
+                self.iface_range = ifaces
+                self.mode = CONFIG_IF
+                return ""
             name = " ".join(parts[1:])
             iface = self.device.get_interface(name)
             if iface is None:
                 iface = self._ensure_subinterface(name)
             if iface is None:
+                iface = self._ensure_svi(name)
+            if iface is None:
+                iface = self._ensure_serial(name)
+            if iface is None:
                 raise ValueError(f"Invalid interface {name}")
             self.iface = iface
+            self.iface_range = []
             self.mode = CONFIG_IF
             return ""
         if cmd == "ip":
@@ -383,6 +411,38 @@ class CLISession:
         # Subinterfaces are administratively up by default in IOS; the parent
         # still has to be brought up with `no shutdown`.
         return self.device.add_interface(name, parent=base.name, enabled=True)
+
+    def _ensure_svi(self, raw_name):
+        """Create a switch SVI like Vlan10 on demand."""
+        if not isinstance(self.device, Switch):
+            return None
+        name = " ".join(raw_name.split()).strip()
+        m = re.match(r"^vlan\s*(\d+)$", name, re.IGNORECASE)
+        if not m:
+            return None
+        vid = int(m.group(1))
+        if not 1 <= vid <= 4094:
+            raise ValueError("VLAN id must be between 1 and 4094")
+        canonical = f"Vlan{vid}"
+        existing = self.device.get_interface(canonical)
+        if existing is not None:
+            return existing
+        # create SVI; enabled False until 'no shutdown'
+        return self.device.add_interface(canonical, enabled=False, vlan=vid)
+
+    def _ensure_serial(self, raw_name):
+        """Create a router serial interface like Serial0/0/0 on demand."""
+        if not isinstance(self.device, Router):
+            return None
+        name = " ".join(raw_name.split()).strip()
+        m = re.match(r"^(?:serial|se|s)\s*(\d+(?:/\d+)*)$", name, re.IGNORECASE)
+        if not m:
+            return None
+        canonical = f"Serial{m.group(1)}"
+        existing = self.device.get_interface(canonical)
+        if existing is not None:
+            return existing
+        return self.device.add_interface(canonical, enabled=False)
 
     def _config_vlan(self, parts):
         cmd = _match(parts[0], "name", "no", "state", "mtu", "shutdown")
@@ -882,13 +942,79 @@ class CLISession:
     def _config_no(self, parts):
         if (len(parts) >= 3 and _match(parts[1], "ip") == "ip"
                 and _match(parts[2], "default-gateway") == "default-gateway"):
-            if not isinstance(self.device, Host):
-                raise ValueError("ip default-gateway only valid on a host")
+            if not isinstance(self.device, (Host, Switch)):
+                raise ValueError("ip default-gateway only valid on a host/switch")
             self.device.gateway = None
+            return ""
+        if (len(parts) >= 5 and _match(parts[1], "ip") == "ip"
+                and _match(parts[2], "route") == "route"):
+            if not isinstance(self.device, Router):
+                raise ValueError("ip route only valid on a router")
+            network, mask, next_hop = parts[3], parts[4], parts[5] if len(parts) >= 6 else None
+            prefix = ipaddress.IPv4Network(f"0.0.0.0/{mask}").prefixlen if "." in mask else int(mask)
+            before = len(getattr(self.device, "static_routes", []))
+            self.device.static_routes = [
+                r for r in getattr(self.device, "static_routes", [])
+                if not (r[0] == network and int(r[1]) == int(prefix) and (next_hop is None or r[2] == next_hop))
+            ]
+            if len(self.device.static_routes) == before:
+                # try loose match without next-hop
+                self.device.static_routes = [
+                    r for r in getattr(self.device, "static_routes", [])
+                    if not (r[0] == network and int(r[1]) == int(prefix))
+                ]
             return ""
         if len(parts) >= 2 and _match(parts[1], "hostname") == "hostname":
             self.device.hostname = self.device.name
             return ""
+        if len(parts) >= 3 and _match(parts[1], "router") == "router":
+            proto = _match(parts[2], "rip", "eigrp", "eirgp", "ospf", "bgp")
+            if proto == "eirgp":
+                proto = "eigrp"
+            if proto == "rip":
+                if not isinstance(self.device, Router):
+                    raise ValueError("rip only valid on a router")
+                self.device.rip_enabled = False
+                self.device.rip_networks = []
+                self.device.rip_routes = []
+                self.device.rip_version = 2
+                return ""
+            if proto == "eigrp":
+                if not isinstance(self.device, Router):
+                    raise ValueError("eigrp only valid on a router")
+                if len(parts) >= 4:
+                    try:
+                        asn = int(parts[3])
+                    except Exception:
+                        asn = None
+                    if asn is not None and getattr(self.device, "eigrp_asn", None) not in (None, asn):
+                        return ""
+                self.device.eigrp_asn = None
+                self.device.eigrp_networks = []
+                self.device.eigrp_routes = []
+                return ""
+            if proto == "ospf":
+                if not isinstance(self.device, Router):
+                    raise ValueError("ospf only valid on a router")
+                if len(parts) >= 4:
+                    try:
+                        pid = int(parts[3])
+                    except Exception:
+                        pid = None
+                    if pid is not None and getattr(self.device, "ospf_pid", None) not in (None, pid):
+                        return ""
+                self.device.ospf_pid = None
+                self.device.ospf_networks = []
+                self.device.ospf_routes = []
+                return ""
+            if proto == "bgp":
+                if not isinstance(self.device, Router):
+                    raise ValueError("bgp only valid on a router")
+                self.device.bgp_asn = None
+                self.device.bgp_neighbors = []
+                self.device.bgp_networks = []
+                self.device.bgp_routes = []
+                return ""
         return "% Invalid input - type ? for a list of commands"
 
     def _spanning_tree(self, parts):
@@ -945,11 +1071,42 @@ class CLISession:
         self.iface.channel_mode = mode
         return ""
 
+    def _expand_interface_range(self, raw: str):
+        # Accept: fa0/1-10, fa0/1 - 10, fastethernet0/1-10, gi0/0/0-2
+        s = raw.strip()
+        # handle spaces around dash: "fa0/1 - 10"
+        s = re.sub(r"\s*-\s*", "-", s)
+        m = re.match(r"^(.*?)(\d+)\s*-\s*(\d+)$", s)
+        if not m:
+            # maybe comma separated
+            parts = [p.strip() for p in raw.split(",") if p.strip()]
+            return parts if parts else [raw.strip()]
+        prefix, a, b = m.group(1), int(m.group(2)), int(m.group(3))
+        if b < a or (b - a) > 48:
+            raise ValueError("Invalid interface range")
+        # prefix includes trailing slash/module like "fa0/" or "GigabitEthernet0/0/"
+        return [f"{prefix}{n}" for n in range(a, b + 1)]
+
     def _config_if(self, parts):
+        # apply to all selected range interfaces when active
+        if getattr(self, "iface_range", None) and len(self.iface_range) > 1:
+            # interface command switches context; don't loop it.
+            first = parts[0].lower() if parts else ""
+            if first != "interface":
+                result = ""
+                for iface in list(self.iface_range):
+                    self.iface = iface
+                    result = self._config_if_one(parts)
+                # keep iface as first for prompt consistency
+                self.iface = self.iface_range[0]
+                return result
+        return self._config_if_one(parts)
+
+    def _config_if_one(self, parts):
         cmd = _match(parts[0], "ip", "ipv6", "no", "shutdown", "switchport",
                      "standby", "vrrp", "channel-group",
                      "zone-member", "dot1x", "authentication",
-                     "encapsulation", "interface")
+                     "encapsulation", "interface", "clock", "clockrate")
         if cmd == "interface":
             # IOS allows picking another interface directly from config-if.
             self.iface = None
@@ -1050,6 +1207,18 @@ class CLISession:
                 return ""
         if cmd == "switchport":
             return self._switchport(parts)
+        if cmd == "clockrate":
+            # accept 'clockrate 64000'
+            if len(parts) < 2:
+                raise ValueError("Incomplete command")
+            self.iface.clock_rate = int(parts[1])
+            return ""
+        if cmd == "clock":
+            # accept 'clock rate 64000'
+            if len(parts) >= 3 and _match(parts[1], "rate") == "rate":
+                self.iface.clock_rate = int(parts[2])
+                return ""
+            raise ValueError("Incomplete command")
         return "% Invalid input - type ? for a list of commands"
 
     def _encapsulation(self, parts):
@@ -1701,6 +1870,9 @@ class CLISession:
         sw = self.device
         members: dict = {}
         for i in sw.interfaces.values():
+            # SVIs (Vlan10 etc.) are Layer 3, not switchport members.
+            if i.name.lower().startswith("vlan"):
+                continue
             if i.mode == "access":
                 members.setdefault(i.vlan, []).append(i.name)
         for vid in members:
@@ -1753,7 +1925,11 @@ class CLISession:
                     lines.append(" switchport mode trunk")
                 elif i.vlan != 1:
                     lines.append(f" switchport access vlan {i.vlan}")
-            if i.ip:
+            if i.clock_rate:
+                lines.append(f" clock rate {i.clock_rate}")
+            if isinstance(dev, Host) and getattr(dev, "dhcp_enabled", False):
+                lines.append(" ip address dhcp")
+            elif i.ip:
                 mask = str(ipaddress.IPv4Network(f"0.0.0.0/{i.prefix}").netmask)
                 lines.append(f" ip address {i.ip} {mask}")
             lines.extend(self._iface_sec_lines(i, indent=" "))
@@ -1761,7 +1937,7 @@ class CLISession:
             lines.append("!")
         for line in self._security_defs():
             lines.append(line)
-        if isinstance(dev, Host) and dev.gateway:
+        if isinstance(dev, (Host, Switch)) and getattr(dev, "gateway", None):
             lines.append(f"ip default-gateway {dev.gateway}")
         if isinstance(dev, Host) and dev.gateway6:
             lines.append(f"ipv6 default-gateway {dev.gateway6}")
@@ -1829,14 +2005,18 @@ class CLISession:
                     cmds.append("switchport mode trunk")
                 elif i.vlan != 1:
                     cmds.append(f"switchport access vlan {i.vlan}")
-            if i.ip:
+            if i.clock_rate:
+                cmds.append(f"clock rate {i.clock_rate}")
+            if isinstance(dev, Host) and getattr(dev, "dhcp_enabled", False):
+                cmds.append("ip address dhcp")
+            elif i.ip:
                 mask = str(ipaddress.IPv4Network(f"0.0.0.0/{i.prefix}").netmask)
                 cmds.append(f"ip address {i.ip} {mask}")
             cmds.extend(self._iface_sec_lines(i))
             cmds.append("no shutdown" if i.enabled else "shutdown")
             cmds.append("exit")
         cmds.extend(self._security_defs())
-        if isinstance(dev, Host) and dev.gateway:
+        if isinstance(dev, (Host, Switch)) and getattr(dev, "gateway", None):
             cmds.append(f"ip default-gateway {dev.gateway}")
         if isinstance(dev, Host) and dev.gateway6:
             cmds.append(f"ipv6 default-gateway {dev.gateway6}")
