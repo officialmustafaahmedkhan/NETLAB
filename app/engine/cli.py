@@ -325,9 +325,12 @@ class CLISession:
         return "% Invalid input - type ? for a list of commands"
 
     def _config(self, parts):
+        if parts[0].lower() == "do" and len(parts) > 1:
+            return self._priv(parts[1:])
         cmd = _match(parts[0], "hostname", "interface", "ip", "ipv6", "no",
                      "spanning-tree", "vlan", "router", "access-list",
-                     "aaa", "username", "zone-pair", "zone", "crypto", "dot1x", "line")
+                     "aaa", "username", "zone-pair", "zone", "crypto", "dot1x", "line",
+                     "banner", "enable", "service", "do")
         if cmd in ("aaa", "username", "zone-pair", "zone", "crypto", "dot1x"):
             return self._config_security(parts)
         if cmd == "ipv6":
@@ -360,6 +363,28 @@ class CLISession:
                 raise ValueError("Incomplete command")
             self.device.hostname = parts[1]
             return ""
+        if cmd == "banner":
+            if len(parts) >= 3 and parts[1].lower().startswith("motd"):
+                self.device.banner_motd = " ".join(parts[2:]).strip()
+                return ""
+            raise ValueError("Incomplete command")
+        if cmd == "enable":
+            if len(parts) >= 3 and parts[1].lower() in ("secret", "password"):
+                val = " ".join(parts[2:])
+                if parts[1].lower() == "secret":
+                    self.device.enable_secret = val
+                else:
+                    self.device.enable_password = val
+                return ""
+            raise ValueError("Incomplete command")
+        if cmd == "service":
+            if len(parts) >= 2 and "password-encryption".startswith(parts[-1].lower()):
+                self.device.service_password_encryption = True
+                return ""
+            # accept common service commands as no-op
+            if len(parts) >= 2:
+                return ""
+            raise ValueError("Incomplete command")
         if cmd == "interface":
             if len(parts) < 2:
                 raise ValueError("Incomplete command")
@@ -1143,11 +1168,13 @@ class CLISession:
         return self._config_if_one(parts)
 
     def _config_if_one(self, parts):
+        if parts[0].lower() == "do" and len(parts) > 1:
+            return self._priv(parts[1:])
         cmd = _match(parts[0], "ip", "ipv6", "no", "shutdown", "switchport",
                      "standby", "vrrp", "channel-group",
                      "zone-member", "dot1x", "authentication",
                      "encapsulation", "interface", "clock", "clockrate",
-                     "description", "speed", "duplex")
+                     "description", "speed", "duplex", "do")
         if cmd == "interface":
             # IOS allows picking another interface directly from config-if.
             self.iface = None

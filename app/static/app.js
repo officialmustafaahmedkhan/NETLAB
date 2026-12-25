@@ -1235,15 +1235,6 @@
     selectedCableType = e.target.value || "auto";
     if (mode === "link") setMode("link");
   });
-  $("configBtn").addEventListener("click", () => {
-    if (!selected) {
-      toast("Select a device on the canvas first.");
-      return;
-    }
-    showInspectorPane();
-    setInspectorTab("config");
-    $("cfgHostname").focus();
-  });
 
   $("zoomInBtn").addEventListener("click", () => {
     const r = canvasWrap.getBoundingClientRect();
