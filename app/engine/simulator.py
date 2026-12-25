@@ -402,6 +402,22 @@ class Network:
             for name, ip in getattr(dev, "dns_local", {}).items():
                 if name and ip:
                     table[name.lower().rstrip('.')] = ip
+            # host/server DNS service records (Phase 2)
+            svc = getattr(dev, 'services', {}) or {}
+            dns_cfg = svc.get('dns') or {}
+            if dns_cfg.get('enabled'):
+                for rec in dns_cfg.get('records', []) or []:
+                    rn = str(rec.get('name', '')).lower().rstrip('.')
+                    rtype = str(rec.get('type', 'A')).upper()
+                    val = str(rec.get('ip') or rec.get('value') or '').strip()
+                    if not rn or not val:
+                        continue
+                    if rtype in ('A','AAAA'):
+                        table[f"{rtype}:{rn}"] = val
+                        if rtype == 'A':
+                            table.setdefault(rn, val)
+                    elif rtype == 'CNAME':
+                        table[f"CNAME:{rn}"] = val
             # device hostname resolves to first configured IPv4
             ips = []
             for iface in dev.interfaces.values():
@@ -414,14 +430,23 @@ class Network:
                 table[f"{dev.hostname.lower()}.lab"] = ips[0]
         return table
 
-    def resolve_name(self, name: str) -> Optional[str]:
+    def resolve_name(self, name: str, rtype: str = 'A') -> Optional[str]:
         if not name:
             return None
         # raw IPv4
         parts = name.split(".")
         if len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts):
             return name
-        return self._dns_table().get(name.lower().rstrip('.'))
+        table = self._dns_table()
+        key = name.lower().rstrip('.')
+        seen = set()
+        while True:
+            cname = table.get(f"CNAME:{key}")
+            if not cname or cname in seen:
+                break
+            seen.add(cname)
+            key = str(cname).lower().rstrip('.')
+        return table.get(f"{rtype.upper()}:{key}") or table.get(key)
 
     def nslookup(self, src: str, name: str) -> dict:
         host = self.devices.get(src)
@@ -795,6 +820,12 @@ class Network:
         ip: IpPacket = frame.payload
         inner = ip.payload
         if isinstance(inner, DhcpMessage):
+            # Server role (Phase 2)
+            svc = getattr(host, 'services', {}) or {}
+            dhcp_cfg = svc.get('dhcp') or {}
+            if dhcp_cfg.get('enabled') and inner.msg_type in (DHCP_DISCOVER, DHCP_REQUEST):
+                self._host_dhcp_server(host, iface, inner, capture, queue, ctx)
+                return
             self._host_dhcp(host, iface, inner, capture, queue, ctx)
             return
         if frame.dst_mac != iface.mac:
@@ -1369,6 +1400,76 @@ class Network:
             lease = {"ip": msg.your_ip, "prefix": msg.prefix, "gateway": msg.gateway, "dns": msg.dns}
             host.dhcp_lease = lease
             ctx["dhcp_lease"] = lease
+
+    def _host_dhcp_server(self, host: Host, iface: Interface, msg: DhcpMessage, capture, queue, ctx):
+        """DHCP server role for a host/server (Phase 2)."""
+        svc = getattr(host, 'services', {}) or {}
+        dhcp_cfg = svc.get('dhcp') or {}
+        pools = dhcp_cfg.get('pools') or []
+        # Pick pool matching interface network.
+        pool = None
+        if iface.network is None:
+            return
+        for p in pools:
+            try:
+                net = ipaddress.ip_network(f"{p.get('network')}/{p.get('mask','255.255.255.0')}", strict=False)
+            except Exception:
+                continue
+            if net == iface.network:
+                pool = p
+                break
+        if pool is None and pools:
+            # fallback: first pool
+            pool = pools[0]
+        if pool is None:
+            return
+        try:
+            net = ipaddress.ip_network(f"{pool.get('network')}/{pool.get('mask','255.255.255.0')}", strict=False)
+        except Exception:
+            return
+        # allocate
+        leases = dhcp_cfg.setdefault('leases', [])
+        offered = None
+        for l in leases:
+            if l.get('mac') == msg.client_mac:
+                offered = l.get('ip')
+                break
+        excluded = set(dhcp_cfg.get('excluded') or [])
+        gw = pool.get('gateway') or iface.ip
+        dns = pool.get('dns') or iface.ip
+        taken = {l.get('ip') for l in leases} | excluded
+        if gw: taken.add(gw)
+        if iface.ip: taken.add(iface.ip)
+        if not offered:
+            start_ip = pool.get('start')
+            end_ip = pool.get('end')
+            candidates = []
+            if start_ip and end_ip:
+                try:
+                    s = ipaddress.ip_address(start_ip)
+                    e = ipaddress.ip_address(end_ip)
+                    cur = int(s)
+                    while cur <= int(e):
+                        candidates.append(str(ipaddress.ip_address(cur)))
+                        cur += 1
+                except Exception:
+                    candidates = []
+            if not candidates:
+                candidates = [str(a) for a in net.hosts()]
+            for cand in candidates:
+                if cand not in taken:
+                    offered = cand
+                    leases.append({'mac': msg.client_mac, 'ip': cand, 'pool': pool.get('name','POOL')})
+                    break
+        if not offered:
+            return
+        reply_type = DHCP_OFFER if msg.msg_type == DHCP_DISCOVER else DHCP_ACK
+        reply = DhcpMessage(
+            reply_type, client_mac=msg.client_mac, your_ip=offered, server_ip=iface.ip or '0.0.0.0',
+            gateway=gw, dns=dns, prefix=net.prefixlen,
+        )
+        ip = IpPacket(iface.ip or '0.0.0.0', offered, PROTO_UDP, reply, src_port=67, dst_port=68)
+        self._transmit(iface, Frame(iface.mac, msg.client_mac, ip, ETHERTYPE_IPV4), capture, queue, ctx)
 
     def _router_dhcp(self, rt: Router, iface: Interface, msg: DhcpMessage, capture, queue, ctx):
         if msg.msg_type not in (DHCP_DISCOVER, DHCP_REQUEST):

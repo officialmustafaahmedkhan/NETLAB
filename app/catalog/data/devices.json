@@ -3541,7 +3541,7 @@
     "category": "Servers",
     "device_type": "server",
     "engine_kind": "host",
-    "icon": "server",
+    "icon": "server-tower",
     "ports": [
       {
         "name": "FastEthernet0",
@@ -3590,7 +3590,7 @@
     "category": "Servers",
     "device_type": "server",
     "engine_kind": "host",
-    "icon": "server",
+    "icon": "server-blade",
     "ports": [
       {
         "name": "FastEthernet0",
@@ -3623,7 +3623,7 @@
     "category": "Servers",
     "device_type": "server",
     "engine_kind": "host",
-    "icon": "server",
+    "icon": "server-rack",
     "ports": [
       {
         "name": "FastEthernet0",
@@ -3656,7 +3656,7 @@
     "category": "Servers",
     "device_type": "server",
     "engine_kind": "host",
-    "icon": "server",
+    "icon": "server-cloud",
     "ports": [
       {
         "name": "FastEthernet0",
@@ -4038,7 +4038,7 @@
     "category": "WAN Devices",
     "device_type": "cloud",
     "engine_kind": "router",
-    "icon": "cloud",
+    "icon": "wan-cloud",
     "ports": [
       {
         "name": "Eth1",
@@ -4097,7 +4097,7 @@
     "category": "WAN Devices",
     "device_type": "modem",
     "engine_kind": "host",
-    "icon": "modem",
+    "icon": "dsl-modem",
     "ports": [
       {
         "name": "Ethernet0",
@@ -4137,7 +4137,7 @@
     "category": "WAN Devices",
     "device_type": "modem",
     "engine_kind": "host",
-    "icon": "modem",
+    "icon": "cable-modem",
     "ports": [
       {
         "name": "Coax0",
@@ -4177,7 +4177,7 @@
     "category": "IoT Devices",
     "device_type": "sensor",
     "engine_kind": "host",
-    "icon": "iot",
+    "icon": "iot-sensor",
     "ports": [
       {
         "name": "Eth0",
@@ -4219,7 +4219,7 @@
     "category": "IoT Devices",
     "device_type": "sensor",
     "engine_kind": "host",
-    "icon": "iot",
+    "icon": "iot-sensor",
     "ports": [
       {
         "name": "Eth0",
@@ -4471,7 +4471,7 @@
     "category": "IoT Devices",
     "device_type": "sensor",
     "engine_kind": "host",
-    "icon": "iot",
+    "icon": "iot-camera",
     "ports": [
       {
         "name": "Eth0",
@@ -4513,7 +4513,7 @@
     "category": "IoT Devices",
     "device_type": "sensor",
     "engine_kind": "host",
-    "icon": "iot",
+    "icon": "iot-sensor",
     "ports": [
       {
         "name": "Eth0",
@@ -4953,5 +4953,2736 @@
     "aliases": [],
     "verified": false,
     "notes": "Wireless bridge representation mapped to AP-like node; bridging behavior simplified."
+  },
+  {
+    "id": "server-tower",
+    "model": "Tower-Server",
+    "display_name": "Tower Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-tower",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "tower-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Generic tower server profile"
+  },
+  {
+    "id": "server-rack",
+    "model": "Rack-Server",
+    "display_name": "Rack Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-rack",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "rack-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Generic rack-mount server profile"
+  },
+  {
+    "id": "server-blade",
+    "model": "Blade-Server",
+    "display_name": "Blade Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-blade",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "blade-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Generic blade server profile"
+  },
+  {
+    "id": "server-database",
+    "model": "DB-Server",
+    "display_name": "Database Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-database",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "db-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Database server role profile"
+  },
+  {
+    "id": "server-file",
+    "model": "File-Server",
+    "display_name": "File Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-file",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "file-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "File server role profile"
+  },
+  {
+    "id": "server-web",
+    "model": "Web-Server",
+    "display_name": "Web Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-web",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "web-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Web server role profile"
+  },
+  {
+    "id": "server-dns",
+    "model": "DNS-Server",
+    "display_name": "DNS Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-dns",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "dns-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "DNS server role profile"
+  },
+  {
+    "id": "server-dhcp",
+    "model": "DHCP-Server",
+    "display_name": "DHCP Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-dhcp",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "dhcp-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "DHCP server role profile"
+  },
+  {
+    "id": "server-mail",
+    "model": "Mail-Server",
+    "display_name": "Mail Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-mail",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "mail-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Mail server role profile"
+  },
+  {
+    "id": "server-cloud",
+    "model": "Cloud-Server",
+    "display_name": "Cloud Server",
+    "manufacturer": "NetLab",
+    "category": "Servers",
+    "device_type": "server",
+    "engine_kind": "host",
+    "icon": "server-cloud",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {
+      "form_factor": "cloud-server"
+    },
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "dhcp_server": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Cloud-hosted server role profile"
+  },
+  {
+    "id": "wan-router",
+    "model": "WAN-Router",
+    "display_name": "WAN Router",
+    "manufacturer": "NetLab",
+    "category": "WAN Devices",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "wan-router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Serial0/0",
+        "kind": "serial",
+        "speed_mbps": 1544,
+        "manageable": true,
+        "connector": "serial",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Enterprise WAN edge router"
+  },
+  {
+    "id": "isp-router",
+    "model": "ISP-Router",
+    "display_name": "ISP Router",
+    "manufacturer": "NetLab",
+    "category": "WAN Devices",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "isp-router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Serial0/0",
+        "kind": "serial",
+        "speed_mbps": 1544,
+        "manageable": true,
+        "connector": "serial",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Serial0/1",
+        "kind": "serial",
+        "speed_mbps": 1544,
+        "manageable": true,
+        "connector": "serial",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "ISP/provider edge router"
+  },
+  {
+    "id": "serial-wan-device",
+    "model": "Serial-WAN",
+    "display_name": "Serial WAN Device",
+    "manufacturer": "NetLab",
+    "category": "WAN Devices",
+    "device_type": "wan",
+    "engine_kind": "router",
+    "icon": "wan-router",
+    "ports": [
+      {
+        "name": "Serial0/0",
+        "kind": "serial",
+        "speed_mbps": 1544,
+        "manageable": true,
+        "connector": "serial",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Serial0/1",
+        "kind": "serial",
+        "speed_mbps": 1544,
+        "manageable": true,
+        "connector": "serial",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Serial WAN router/device"
+  },
+  {
+    "id": "cellular-gateway",
+    "model": "Cellular-Gateway",
+    "display_name": "Cellular Gateway",
+    "manufacturer": "NetLab",
+    "category": "WAN Devices",
+    "device_type": "wan",
+    "engine_kind": "router",
+    "icon": "cellular",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Cellular0",
+        "kind": "wireless",
+        "speed_mbps": 150,
+        "manageable": true,
+        "connector": "cellular",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Cellular WAN gateway"
+  },
+  {
+    "id": "router-4g-5g",
+    "model": "4G-5G-Router",
+    "display_name": "4G/5G Router",
+    "manufacturer": "NetLab",
+    "category": "WAN Devices",
+    "device_type": "wan",
+    "engine_kind": "router",
+    "icon": "cellular",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Cellular0",
+        "kind": "wireless",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "cellular",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "can_wireless": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "4G/5G WAN router"
+  },
+  {
+    "id": "satellite-gateway",
+    "model": "Satellite-Gateway",
+    "display_name": "Satellite Gateway",
+    "manufacturer": "NetLab",
+    "category": "WAN Devices",
+    "device_type": "wan",
+    "engine_kind": "router",
+    "icon": "satellite",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Satellite0",
+        "kind": "wan",
+        "speed_mbps": 50,
+        "manageable": true,
+        "connector": "coax",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Satellite WAN gateway"
+  },
+  {
+    "id": "isp-cloud",
+    "model": "ISP-Cloud",
+    "display_name": "ISP Cloud",
+    "manufacturer": "NetLab",
+    "category": "WAN Devices",
+    "device_type": "cloud",
+    "engine_kind": "router",
+    "icon": "wan-cloud",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Serial0/0",
+        "kind": "serial",
+        "speed_mbps": 1544,
+        "manageable": true,
+        "connector": "serial",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "cli": false
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "ISP cloud network object"
+  },
+  {
+    "id": "wan-cloud",
+    "model": "WAN-Cloud",
+    "display_name": "WAN Cloud",
+    "manufacturer": "NetLab",
+    "category": "WAN Devices",
+    "device_type": "cloud",
+    "engine_kind": "router",
+    "icon": "wan-cloud",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Serial0/0",
+        "kind": "serial",
+        "speed_mbps": 1544,
+        "manageable": true,
+        "connector": "serial",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "can_wan": true,
+      "cli": false
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "WAN cloud network object"
+  },
+  {
+    "id": "iot-temperature",
+    "model": "Temp-Sensor",
+    "display_name": "Temperature Sensor",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "sensor",
+    "engine_kind": "host",
+    "icon": "iot-sensor",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Temperature Sensor IoT device profile"
+  },
+  {
+    "id": "iot-humidity",
+    "model": "Humidity-Sensor",
+    "display_name": "Humidity Sensor",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "sensor",
+    "engine_kind": "host",
+    "icon": "iot-sensor",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Humidity Sensor IoT device profile"
+  },
+  {
+    "id": "iot-smart-camera",
+    "model": "Smart-Camera",
+    "display_name": "Smart Camera",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "sensor",
+    "engine_kind": "host",
+    "icon": "iot-camera",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Smart Camera IoT device profile"
+  },
+  {
+    "id": "iot-smart-light",
+    "model": "Smart-Light-2",
+    "display_name": "Smart Light",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Smart Light IoT device profile"
+  },
+  {
+    "id": "iot-smart-hvac",
+    "model": "Smart-HVAC",
+    "display_name": "Smart HVAC",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "actuator",
+    "engine_kind": "host",
+    "icon": "iot-hvac",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Smart HVAC IoT device profile"
+  },
+  {
+    "id": "iot-smart-meter",
+    "model": "Smart-Meter",
+    "display_name": "Smart Meter",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "sensor",
+    "engine_kind": "host",
+    "icon": "iot-meter",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Smart Meter IoT device profile"
+  },
+  {
+    "id": "iot-plc",
+    "model": "Industrial-PLC",
+    "display_name": "Industrial PLC",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "controller",
+    "engine_kind": "host",
+    "icon": "iot-plc",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true,
+      "cli": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Industrial PLC IoT device profile"
+  },
+  {
+    "id": "iot-raspberry-pi",
+    "model": "Raspberry-Pi",
+    "display_name": "Raspberry Pi",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "controller",
+    "engine_kind": "host",
+    "icon": "iot-pi",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true,
+      "cli": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Raspberry Pi IoT device profile"
+  },
+  {
+    "id": "iot-microcontroller",
+    "model": "Microcontroller",
+    "display_name": "Microcontroller",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "controller",
+    "engine_kind": "host",
+    "icon": "iot-mcu",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true,
+      "cli": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Microcontroller IoT device profile"
+  },
+  {
+    "id": "iot-gateway",
+    "model": "IoT-Gateway",
+    "display_name": "IoT Gateway",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "gateway",
+    "engine_kind": "host",
+    "icon": "iot-gateway",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true,
+      "cli": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "IoT Gateway IoT device profile"
+  },
+  {
+    "id": "iot-smart-appliance",
+    "model": "Smart-Appliance",
+    "display_name": "Smart Appliance",
+    "manufacturer": "NetLab",
+    "category": "IoT Devices",
+    "device_type": "appliance",
+    "engine_kind": "host",
+    "icon": "iot-appliance",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "IoT0",
+        "kind": "wireless",
+        "speed_mbps": 54,
+        "manageable": true,
+        "connector": "wireless",
+        "poe": false,
+        "notes": "IoT wireless interface"
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "can_iot": true,
+      "dhcp_client": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Smart Appliance IoT device profile"
+  },
+  {
+    "id": "switch-l2",
+    "model": "L2-Switch",
+    "display_name": "Layer 2 Switch",
+    "manufacturer": "NetLab",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/8",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/9",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/10",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/11",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/12",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/13",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/14",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/15",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/16",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/17",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/18",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/19",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/20",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/21",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/22",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/23",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_switch": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Layer 2 access switch"
+  },
+  {
+    "id": "switch-l3",
+    "model": "L3-Switch",
+    "display_name": "Layer 3 Switch",
+    "manufacturer": "NetLab",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/8",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/9",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/10",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/11",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/12",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/13",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/14",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/15",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/16",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/17",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/18",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/19",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/20",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/21",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/22",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/23",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_switch": true,
+      "can_route": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true,
+      "ospf": true,
+      "ipv6": true,
+      "acl": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Layer 3 switch with routing"
+  },
+  {
+    "id": "switch-core",
+    "model": "Core-Switch",
+    "display_name": "Core Switch",
+    "manufacturer": "NetLab",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/3",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/4",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/5",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/6",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/7",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/8",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/9",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/10",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/11",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/12",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/13",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/14",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/15",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/16",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/17",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/18",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/19",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/20",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/21",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/22",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/23",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_switch": true,
+      "can_route": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true,
+      "ospf": true,
+      "ipv6": true,
+      "acl": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Core switching profile"
+  },
+  {
+    "id": "switch-distribution",
+    "model": "Distribution-Switch",
+    "display_name": "Distribution Switch",
+    "manufacturer": "NetLab",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/3",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/4",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/5",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/6",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/7",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/8",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/9",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/10",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/11",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_switch": true,
+      "can_route": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true,
+      "ospf": true,
+      "ipv6": true,
+      "acl": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Distribution layer switch"
+  },
+  {
+    "id": "switch-access",
+    "model": "Access-Switch",
+    "display_name": "Access Switch",
+    "manufacturer": "NetLab",
+    "category": "Switches",
+    "device_type": "switch",
+    "engine_kind": "switch",
+    "icon": "switch",
+    "ports": [
+      {
+        "name": "FastEthernet0/0",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/1",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/2",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/3",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/4",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/5",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/6",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/7",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/8",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/9",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/10",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/11",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/12",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/13",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/14",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/15",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/16",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/17",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/18",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/19",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/20",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/21",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/22",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "FastEthernet0/23",
+        "kind": "fastethernet",
+        "speed_mbps": 100,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_switch": true,
+      "cli": true,
+      "vlan": true,
+      "stp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Access layer switch"
+  },
+  {
+    "id": "router-enterprise",
+    "model": "Enterprise-Router",
+    "display_name": "Enterprise Router",
+    "manufacturer": "NetLab",
+    "category": "Routers",
+    "device_type": "router",
+    "engine_kind": "router",
+    "icon": "router",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/2",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/3",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Serial0/0",
+        "kind": "serial",
+        "speed_mbps": 1544,
+        "manageable": true,
+        "connector": "serial",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_route": true,
+      "cli": true,
+      "dhcp_server": true,
+      "dhcp_client": true,
+      "nat": true,
+      "acl": true,
+      "ospf": true,
+      "bgp": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Enterprise edge router"
+  },
+  {
+    "id": "network-controller",
+    "model": "Network-Controller",
+    "display_name": "Network Controller",
+    "manufacturer": "NetLab",
+    "category": "Network Infrastructure",
+    "device_type": "controller",
+    "engine_kind": "host",
+    "icon": "server-rack",
+    "ports": [
+      {
+        "name": "GigabitEthernet0/0",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "GigabitEthernet0/1",
+        "kind": "gigabit",
+        "speed_mbps": 1000,
+        "manageable": true,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      },
+      {
+        "name": "Console",
+        "kind": "console",
+        "speed_mbps": null,
+        "manageable": false,
+        "connector": "rj45",
+        "poe": false,
+        "notes": ""
+      }
+    ],
+    "slots": [],
+    "supported_modules": [],
+    "physical": {},
+    "capabilities": {
+      "can_host": true,
+      "cli": true,
+      "dhcp_client": true,
+      "ipv6": true
+    },
+    "default_config": {},
+    "aliases": [],
+    "verified": false,
+    "notes": "Network controller/management appliance"
   }
 ]

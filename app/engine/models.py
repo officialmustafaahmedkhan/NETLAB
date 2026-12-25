@@ -224,10 +224,31 @@ class Host(Device):
         self.dhcp_enabled: bool = False  # eth0 set to learn its address via DHCP
         self.dhcp_lease: Optional[dict] = None  # last lease granted to this host
         self.dns_local: Dict[str, str] = {}  # simple local DNS A records
+        # Server/service configuration (functional; used by simulation + UI).
+        self.services: Dict[str, dict] = {
+            "dhcp": {"enabled": False, "pools": [], "excluded": []},
+            "dns": {"enabled": False, "records": []},
+            "http": {"enabled": False, "port": 80, "pages": [{"path": "/", "content": "<h1>NetLab Server</h1><p>It works.</p>"}]},
+            "ftp": {"enabled": False, "users": [], "files": ["readme.txt"]},
+            "tftp": {"enabled": False, "files": ["config.txt"]},
+            "smtp": {"enabled": False, "domain": "lab.local", "users": []},
+            "pop3": {"enabled": False},
+            "ntp": {"enabled": False, "stratum": 8},
+            "syslog": {"enabled": False, "logs": []},
+            "aaa": {"enabled": False, "users": []},
+            "ssh": {"enabled": False},
+        }
 
     @property
     def primary(self) -> Interface:
         return self.interfaces["eth0"]
+
+    def to_dict(self) -> dict:
+        d = super().to_dict()
+        d["services"] = self.services
+        d["dns_local"] = self.dns_local
+        d["dhcp_enabled"] = self.dhcp_enabled
+        return d
 
 
 class Switch(Device):

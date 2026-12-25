@@ -83,6 +83,12 @@ class Workspace:
                     errors.append(f"unknown device kind {kind}")
                     continue
                 dev.powered_on = bool(d.get("powered_on", True))
+                # Restore host/server service configuration (Phase 2).
+                svc = d.get("services")
+                if isinstance(svc, dict) and hasattr(dev, 'services') and isinstance(dev.services, dict):
+                    for k, v in svc.items():
+                        if isinstance(v, dict):
+                            dev.services.setdefault(k, {}).update(v)
                 saved_slots = d.get("slots")
                 if isinstance(saved_slots, list) and getattr(dev, 'slots', None) is not None:
                     by = {s.get('name'): s for s in dev.slots}
@@ -164,8 +170,9 @@ class Workspace:
         return errors
 
     def export_lab(self) -> dict:
-        devices = [
-            {
+        devices = []
+        for d in self.net.devices.values():
+            entry = {
                 "kind": d.kind,
                 "name": d.name,
                 "profile_id": getattr(d, "profile_id", None),
@@ -176,8 +183,9 @@ class Workspace:
                 "slots": getattr(d, "slots", []),
                 **self.positions.get(d.name, {"x": 0, "y": 0}),
             }
-            for d in self.net.devices.values()
-        ]
+            if hasattr(d, 'services'):
+                entry['services'] = d.services
+            devices.append(entry)
         links = [
             {
                 "id": getattr(ln, "id", None),

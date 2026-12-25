@@ -5,7 +5,7 @@
 // (or the browser-local topology library). No mock packets or devices here.
 
 (() => {
-  const WID = (() => {
+  let WID = (() => {
     // One workspace per browser tab/session. This avoids stale cross-session device IDs on serverless.
     try {
       let id = sessionStorage.getItem("netsim-wid");
@@ -20,6 +20,53 @@
   })();
 
   const AUTOSAVE_KEY = "netsim-autosave:" + WID;
+
+  /**
+   * @typedef {Object} ExamCommandEntry
+   * @property {number} sequence
+   * @property {string} deviceId
+   * @property {string} command
+   * @property {string} output
+   * @property {string} timestamp
+   * @property {boolean} success
+   * @typedef {Object} ExamSessionView
+   * @property {string} token
+   * @property {string} examId
+   * @property {string} studentId
+   * @property {string} studentName
+   * @property {number} currentIndex
+   * @property {string[]} questionIds
+   * @property {Object[]} questions
+   * @property {string[]} submittedQuestions
+   * @property {string} status
+   */
+
+  /** @type {ExamSessionView|null} */
+  let exam = null;
+  let examToken = (() => { try { return sessionStorage.getItem("netlab-exam-token") || ""; } catch { return ""; } })();
+  let examSaveTimer = null;
+  let examBusy = false;
+  let requestCounter = 0;
+
+  // The authenticated student portal delivers the server-issued exam token and
+  // workspace ID through postMessage (never a URL). This keeps the simulator's
+  // evidence pipeline bound to the correct student without weakening auth.
+  window.addEventListener("message", (event) => {
+    if (event.origin !== location.origin || !event.data) return;
+    if (event.data.type !== "netlab:portal-context") return;
+    try {
+      if (event.data.workspaceId) {
+        WID = event.data.workspaceId;
+        sessionStorage.setItem("netsim-wid", WID);
+      }
+      if (event.data.token) {
+        examToken = event.data.token;
+        sessionStorage.setItem("netlab-exam-token", examToken);
+      }
+      if (typeof reloadTopology === "function") reloadTopology();
+      event.source?.postMessage({ type: "netlab:portal-context-ack" }, event.origin);
+    } catch { /* a malformed message must never break the simulator */ }
+  });
 
   function readAutosave() {
     try {
@@ -68,6 +115,16 @@
     snapshotTimer = setTimeout(() => {
       snapshotTimer = null;
       snapshotSpec(opts).catch(() => {});
+      // Topology edits are evidence: debounce one exam snapshot for the burst.
+      if (exam && exam.status === "active") scheduleExamSnapshot("topology_change");
+      // Forward a real topology-change signal to the authenticated portal so
+      // the live command center can show it without fabricating events.
+      if (window.parent !== window) {
+        window.parent.postMessage({
+          type: "netlab:portal-event", eventType: "TOPOLOGY_UPDATED",
+          payload: { trigger: opts?.trigger || "autosave", source: "simulator" },
+        }, location.origin);
+      }
     }, 900);
   }
 
@@ -93,18 +150,35 @@
   const $ = (id) => document.getElementById(id);
   const SVGNS = "http://www.w3.org/2000/svg";
 
-  async function api(method, path, body, retried=false, silent=false) {
+  async function api(method, path, body, retried=false, silent=false, opts={}) {
+    const m = (method || "GET").toUpperCase();
+    // One ID per logical action, reused on retry: the CLI endpoint deduplicates
+    // it so a dropped response never executes a command twice.
+    const requestId = opts.requestId || (m === "GET" ? "" : `req-${Date.now().toString(36)}-${++requestCounter}`);
+    const headers = { "Content-Type": "application/json", "X-Workspace": WID };
+    if (requestId) headers["X-Request-ID"] = requestId;
+    if (examToken) headers["X-Netlab-Exam-Token"] = examToken;
     const doFetch = () => fetch("/api" + path, {
-      method,
-      headers: { "Content-Type": "application/json", "X-Workspace": WID },
+      method: m,
+      headers,
       body: body ? JSON.stringify(body) : undefined,
     });
-    let res = await doFetch();
-    // A 503 means the shared state store had a transient hiccup; retry reads once.
-    if (res.status === 503 && (method || "GET").toUpperCase() === "GET") {
-      await new Promise((r) => setTimeout(r, 350));
-      res = await doFetch();
+    // Reads and CLI calls are safe to retry. Exam finalization/save calls are
+    // not retried automatically: a 409 on retry means the first call succeeded.
+    const retryable = m === "GET" || path.startsWith("/cli");
+    const attempts = retryable ? 3 : 1;
+    let res = null;
+    let lastErr = null;
+    for (let i = 0; i < attempts; i++) {
+      try {
+        res = await doFetch();
+        if (res.ok || res.status < 500) break;
+      } catch (e) {
+        lastErr = e;
+      }
+      if (i + 1 < attempts) await new Promise((r) => setTimeout(r, 250 * (i + 1)));
     }
+    if (!res) throw lastErr || new Error("network unavailable");
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: res.statusText }));
       const detail = typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail || err);
@@ -113,7 +187,6 @@
       if (!retried && res.status === 404 && /no such device/i.test(detail) && !silent) {
         try { await fetchTopology(); renderAll(); } catch {}
         if (/^\/(devices|cli)\//.test(path)) {
-          // try one restore from local autosave if server lost state
           const restored = await restoreAutosaveIfNeeded(topo).catch(() => false);
           if (restored) {
             renderAll();
@@ -153,13 +226,39 @@
     "wifi-client": '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/><path d="M10 8.5a3 3 0 0 1 4 0M8.5 6.5a6 6 0 0 1 7 0"/>',
     wlc: '<rect x="3" y="9" width="18" height="6" rx="1.5"/><path d="M6.5 12h.01M9 12h.01"/><path d="M14 11.5a3 3 0 0 1 4 0M12.5 9.8a6 6 0 0 1 7 0"/>',
     server: '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M7 7h6M7 11h6M7 15h2"/>',
+    'server-tower': '<rect x="6" y="2.5" width="12" height="19" rx="1.5"/><path d="M9 6h4M9 9h4M9 12h2"/><circle cx="14.5" cy="16.5" r="1"/>',
+    'server-rack': '<rect x="3" y="4" width="18" height="16" rx="1.2"/><path d="M3 8h18M3 12h18M3 16h18"/><path d="M6.5 6h2M6.5 10h2M6.5 14h2M6.5 18h2"/>',
+    'server-blade': '<rect x="3" y="5" width="18" height="14" rx="1.2"/><path d="M7 5v14M11 5v14M15 5v14M18 5v14"/><path d="M4.5 8h1M8.5 8h1M12.5 8h1"/>',
+    'server-database': '<ellipse cx="12" cy="6" rx="6" ry="2.5"/><path d="M6 6v6c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V6"/><path d="M6 12v4c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-4"/>',
+    'server-file': '<path d="M5 4h10l4 4v12H5z"/><path d="M15 4v4h4"/><path d="M8 12h8M8 16h6"/>',
+    'server-web': '<circle cx="12" cy="12" r="7"/><path d="M5 12h14M12 5c2.5 2 3.8 4.5 3.8 7S14.5 17 12 19c-2.5-2-3.8-4.5-3.8-7S9.5 7 12 5z"/>',
+    'server-dns': '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M7 7h6M7 11h6"/><path d="M16 15l2 2 3-4"/>',
+    'server-dhcp': '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M7 7h6M7 11h6"/><path d="M14 15h5M16.5 13v4"/>',
+    'server-mail': '<path d="M3 7h18v10H3z"/><path d="M3 8l9 6 9-6"/>',
+    'server-cloud': '<path d="M7 17h9a3.5 3.5 0 0 0 0-7 4.5 4.5 0 0 0-8.6.8A3 3 0 0 0 7 17z"/><path d="M9 20h6"/>',
     firewall: '<path d="M4 5h16v14H4z"/><path d="M12 5v14M4 10h16M4 14h16"/>',
     cloud: '<path d="M7 18h10a4 4 0 0 0 0-8 5 5 0 0 0-9.7 1A3.5 3.5 0 0 0 7 18z"/>',
+    'wan-router': '<circle cx="12" cy="12" r="7"/><path d="M5 12h14M12 5v14"/><path d="M8 8l8 8M16 8l-8 8"/>',
+    'isp-router': '<circle cx="12" cy="12" r="7"/><path d="M9 9l6 6M15 9l-6 6"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
+    'cellular': '<path d="M7 20V10M12 20V6M17 20V2"/><path d="M4 20h16"/>',
+    'satellite': '<path d="M6 7a7 7 0 0 0 10 10"/><path d="M9 4l3 3-4 4-3-3z"/><path d="M14 14l3 3"/><circle cx="17.5" cy="17.5" r="1.5"/>',
+    'wan-cloud': '<path d="M7 18h10a4 4 0 0 0 0-8 5 5 0 0 0-9.7 1A3.5 3.5 0 0 0 7 18z"/><path d="M10 10l4 4M14 10l-4 4"/>',
     phone: '<path d="M8 3h8v18H8z"/><path d="M10 17h4"/>',
     printer: '<path d="M7 8V4h10v4M6 17h12v3H6z"/><rect x="4" y="8" width="16" height="9" rx="1.5"/>',
     tv: '<rect x="3" y="5" width="18" height="12" rx="1.5"/><path d="M8 20h8"/>',
     iot: '<circle cx="12" cy="12" r="3"/><path d="M12 5V3M12 21v-2M5 12H3M21 12h-2M7 7 5.5 5.5M18.5 18.5 17 17M17 7l1.5-1.5M5.5 18.5 7 17"/>',
+    'iot-sensor': '<circle cx="12" cy="10" r="4"/><path d="M9 14v4h6v-4"/><path d="M10.5 10.5 12 12l2-2"/>',
+    'iot-camera': '<rect x="4" y="7" width="11" height="10" rx="2"/><path d="M15 10l5-2v8l-5-2z"/><circle cx="9.5" cy="12" r="2"/>',
+    'iot-plc': '<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M7 8h2v2H7zM11 8h2v2h-2zM15 8h2v2h-2zM7 13h10"/>',
+    'iot-pi': '<rect x="5" y="5" width="14" height="14" rx="1.5"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="8.5" cy="15.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><rect x="10" y="10" width="4" height="4" rx=".5"/>',
+    'iot-mcu': '<rect x="6" y="6" width="12" height="12" rx="1"/><path d="M9 6V3M12 6V3M15 6V3M9 21v-3M12 21v-3M15 21v-3M6 9H3M6 12H3M6 15H3M21 9h-3M21 12h-3M21 15h-3"/>',
+    'iot-gateway': '<rect x="4" y="8" width="16" height="10" rx="1.5"/><path d="M8 8V5M16 8V5M12 5v3"/><circle cx="9" cy="13" r="1"/><path d="M13 13h4"/>',
+    'iot-hvac': '<circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14M7.5 7.5l9 9M16.5 7.5l-9 9"/>',
+    'iot-meter': '<circle cx="12" cy="12" r="7"/><path d="M12 8v4l3 2"/><path d="M7 18l-1 2M17 18l1 2"/>',
+    'iot-appliance': '<rect x="5" y="4" width="14" height="16" rx="1.5"/><circle cx="12" cy="13" r="3.5"/><path d="M8 7h2M12 7h4"/>',
     modem: '<rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 16v2M17 16v2M8 12h.01M11 12h.01"/>',
+    'dsl-modem': '<rect x="3" y="8" width="18" height="8" rx="1.5"/><path d="M7 16v2M17 16v2M7 11h2M7 13h2M12 11h.01M15 11h.01M18 11h.01"/>',
+    'cable-modem': '<rect x="2.5" y="9" width="19" height="7" rx="3.5"/><path d="M7 12h.01M10 12h.01M13 12h.01M17 12h1"/>',
     hub: '<rect x="2.5" y="7" width="19" height="10" rx="1.5"/><path d="M7 11h.01M10 11h.01M13 11h.01M16 11h.01"/>',
     splitter: '<circle cx="7" cy="12" r="2"/><circle cx="17" cy="7" r="2"/><circle cx="17" cy="17" r="2"/><path d="M9 12h4l2-4M13 12l2 4"/>',
     bridge: '<path d="M3 16h18M5 16V9l7-4 7 4v7M9 16v-3h6v3"/>',
@@ -1207,6 +1306,104 @@
     if (d.hostname) $("devName").textContent = d.hostname;
   }
 
+  async function renderServicesTab() {
+    const host = $("servicesBody");
+    if (!host) return;
+    const d = deviceByName(selected);
+    if (!d) { host.innerHTML = '<div class="muted">Select a device.</div>'; return; }
+    if (d.kind !== "host") { host.innerHTML = '<div class="muted">Services are available for host/server devices.</div>'; return; }
+    try {
+      const data = await api("GET", `/devices/${encodeURIComponent(selected)}/services`);
+      const svc = data.services || {};
+      const dns = svc.dns || {enabled:false, records:[]};
+      const dhcp = svc.dhcp || {enabled:false, pools:[]};
+      const http = svc.http || {enabled:false, pages:[{path:'/', content:'<h1>NetLab Server</h1>'}]};
+      const recs = (dns.records||[]).map(r=>`${r.name||''} ${r.ip||''}`).join('\n');
+      const pool = (dhcp.pools||[])[0] || {name:'LAN',network:'192.168.1.0',mask:'255.255.255.0',gateway:'192.168.1.1',dns:'8.8.8.8',start:'192.168.1.100',end:'192.168.1.200'};
+      const page = (http.pages||[])[0] || {path:'/', content:'<h1>NetLab Server</h1>'};
+      const recs2 = (dns.records||[]).map(r=>`${r.name||''} ${(r.type||'A')} ${(r.ip||r.value||'')}`).join('\n');
+      host.innerHTML = `
+        <div class="svc-card">
+          <label><input type="checkbox" id="svcDhcpOn" ${dhcp.enabled?'checked':''}/> DHCP Service</label>
+          <div class="field-grid">
+            <label class="field">Pool name<input id="svcDhcpName" value="${esc(pool.name||'LAN')}"/></label>
+            <label class="field">Network<input id="svcDhcpNet" value="${esc(pool.network||'')}"/></label>
+            <label class="field">Mask<input id="svcDhcpMask" value="${esc(pool.mask||'255.255.255.0')}"/></label>
+            <label class="field">Gateway<input id="svcDhcpGw" value="${esc(pool.gateway||'')}"/></label>
+            <label class="field">DNS<input id="svcDhcpDns" value="${esc(pool.dns||'')}"/></label>
+            <label class="field">Start IP<input id="svcDhcpStart" value="${esc(pool.start||'')}"/></label>
+            <label class="field">End IP<input id="svcDhcpEnd" value="${esc(pool.end||'')}"/></label>
+          </div>
+        </div>
+        <div class="svc-card" style="margin-top:10px;">
+          <label><input type="checkbox" id="svcDnsOn" ${dns.enabled?'checked':''}/> DNS Service</label>
+          <label class="field">Records (one per line: name type value) <small>A/AAAA/CNAME</small><textarea id="svcDnsRecs" rows="5" style="width:100%">${esc(recs2)}</textarea></label>
+        </div>
+        <div class="svc-card" style="margin-top:10px;">
+          <label><input type="checkbox" id="svcHttpOn" ${http.enabled?'checked':''}/> HTTP Service</label>
+          <label class="field">Page path<input id="svcHttpPath" value="${esc(page.path||'/')}"/></label>
+          <label class="field">HTML content<textarea id="svcHttpBody" rows="5" style="width:100%">${esc(page.content||'')}</textarea></label>
+        </div>
+        <div class="svc-card" style="margin-top:10px;">
+          <label><input type="checkbox" id="svcFtpOn" ${(svc.ftp||{}).enabled?'checked':''}/> FTP</label>
+          <label><input type="checkbox" id="svcTftpOn" ${(svc.tftp||{}).enabled?'checked':''}/> TFTP</label>
+          <label><input type="checkbox" id="svcNtpOn" ${(svc.ntp||{}).enabled?'checked':''}/> NTP</label>
+          <label><input type="checkbox" id="svcSyslogOn" ${(svc.syslog||{}).enabled?'checked':''}/> Syslog</label>
+          <label><input type="checkbox" id="svcSmtpOn" ${(svc.smtp||{}).enabled?'checked':''}/> SMTP</label>
+          <label><input type="checkbox" id="svcPop3On" ${(svc.pop3||{}).enabled?'checked':''}/> POP3</label>
+          <label><input type="checkbox" id="svcAaaOn" ${(svc.aaa||{}).enabled?'checked':''}/> AAA</label>
+          <label><input type="checkbox" id="svcSshOn" ${(svc.ssh||{}).enabled?'checked':''}/> SSH</label>
+          <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap;">
+            <button class="btn" type="button" id="svcNtpTestBtn">Test NTP</button>
+            <button class="btn" type="button" id="svcSyslogTestBtn">Test Syslog</button>
+          </div>
+        </div>
+        <button class="btn btn-primary block" type="button" id="svcSaveBtn" style="margin-top:10px;">Save services</button>
+        <pre id="svcResult" class="cfg-result" style="margin-top:8px;"></pre>`;
+      $("svcSaveBtn").onclick = async () => {
+        const records = $("svcDnsRecs").value.split(/\n+/).map(l=>l.trim()).filter(Boolean).map(l=>{ const parts=l.split(/\s+/); if(parts.length===2) return {name:parts[0],type:'A',ip:parts[1]}; return {name:parts[0],type:(parts[1]||'A').toUpperCase(),ip:parts[2]||'',value:parts[2]||''}; }).filter(r=>r.name&&(r.ip||r.value));
+        const body = { services: {
+          dhcp: { enabled: $("svcDhcpOn").checked, pools: [{name:$("svcDhcpName").value.trim()||'LAN', network:$("svcDhcpNet").value.trim(), mask:$("svcDhcpMask").value.trim()||'255.255.255.0', gateway:$("svcDhcpGw").value.trim(), dns:$("svcDhcpDns").value.trim(), start:$("svcDhcpStart").value.trim(), end:$("svcDhcpEnd").value.trim()}]},
+          dns: { enabled: $("svcDnsOn").checked, records },
+          http: { enabled: $("svcHttpOn").checked, pages: [{path:$("svcHttpPath").value.trim()||'/', content:$("svcHttpBody").value}] },
+          ftp: { enabled: $("svcFtpOn").checked, files: (svc.ftp&&svc.ftp.files)||['readme.txt'] },
+          tftp: { enabled: $("svcTftpOn").checked, files: (svc.tftp&&svc.tftp.files)||['config.txt'] },
+          ntp: { enabled: $("svcNtpOn").checked, stratum: (svc.ntp&&svc.ntp.stratum)||8 },
+          syslog: { enabled: $("svcSyslogOn").checked, logs: (svc.syslog&&svc.syslog.logs)||[] },
+          smtp: { enabled: $("svcSmtpOn").checked, domain: (svc.smtp&&svc.smtp.domain)||'lab.local', users: (svc.smtp&&svc.smtp.users)||[] },
+          pop3: { enabled: $("svcPop3On").checked },
+          aaa: { enabled: $("svcAaaOn").checked, users: (svc.aaa&&svc.aaa.users)||[] },
+          ssh: { enabled: $("svcSshOn").checked },
+        }};
+        try {
+          await api("POST", `/devices/${encodeURIComponent(selected)}/services`, body);
+          $("svcResult").textContent = "Saved. Services updated.";
+          toast("Services saved.", "ok");
+        } catch(e) { $("svcResult").textContent = "Error: " + e.message; toast(e.message, "err"); }
+      };
+      $("svcNtpTestBtn").onclick = async () => { try { const r=await api('POST','/services/action',{device:selected,action:'ntp'}); $("svcResult").textContent=JSON.stringify(r,null,2);} catch(e){$("svcResult").textContent=e.message;} };
+      $("svcSyslogTestBtn").onclick = async () => { try { const r=await api('POST','/services/action',{device:selected,action:'syslog',message:'Test syslog from desktop'}); $("svcResult").textContent=JSON.stringify(r,null,2);} catch(e){$("svcResult").textContent=e.message;} };
+    } catch (e) {
+      host.innerHTML = `<div class="muted">Failed to load services: ${esc(e.message)}</div>`;
+    }
+  }
+
+  async function renderDesktopTab() {
+    const out = $("deskOut");
+    const d = deviceByName(selected);
+    if (!d) { if (out) out.textContent = "Select a device."; return; }
+    let extra = '';
+    if (d.kind === 'host') {
+      try {
+        const s = await api('GET', `/devices/${encodeURIComponent(selected)}/services`);
+        const svc = s.services || {};
+        const on = Object.entries(svc).filter(([k,v])=>v && v.enabled).map(([k])=>k.toUpperCase());
+        extra = `\nServices ON: ${on.join(', ') || 'none'}`;
+      } catch {}
+    }
+    if (out) out.textContent = `Desktop for ${d.hostname || d.name} (${d.kind}).${extra}\nUse apps below.`;
+  }
+
   async function refreshInspector(embedded = null) {
     if (!selected) {
       showInspectorEmpty();
@@ -1721,6 +1918,8 @@
       $("devCliCmd").disabled = false;
       setTimeout(() => $("devCliCmd").focus(), 0);
     }
+    if (tab === "services") renderServicesTab().catch(() => {});
+    if (tab === "desktop") renderDesktopTab().catch(() => {});
   }
 
   document.querySelectorAll(".itab").forEach((btn) => {
@@ -1919,6 +2118,7 @@
   const WIN_DEFAULTS = {
     consolePanel: { width: 620, height: 400 },
     analyzer: { width: 760, height: 440 },
+    examPanel: { width: 540, height: 520 },
   };
   const WIN_KEY = (id) => `netsim-win:${id}`;
   let winZ = 70;
@@ -2011,6 +2211,7 @@
   function syncWindowTools() {
     $("consoleToolBtn")?.classList.toggle("window-open", !$("consolePanel").classList.contains("hidden"));
     $("analyzerToolBtn")?.classList.toggle("window-open", !$("analyzer").classList.contains("hidden"));
+    $("examBtn")?.classList.toggle("window-open", !$("examPanel").classList.contains("hidden"));
   }
 
   function openWindow(id) {
@@ -2275,6 +2476,360 @@
   $("openConsoleBtn").addEventListener("click", () => {
     if (selected) openConsoleFor(selected);
   });
+
+  // -------------------------------------------------- examination evidence
+  function examMsg(text, kind = "") {
+    const el = $("examMsg");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "exam-msg" + (kind ? " " + kind : "");
+  }
+
+  /** Rasterize the live SVG/DOM topology into a standalone PNG data URL. */
+  function captureTopologyPng() {
+    try {
+      if (!topo.devices.length) return Promise.resolve(null);
+      const pts = topo.devices.map((d) => ({ x: d.position?.x || 0, y: d.position?.y || 0 }));
+      const minX = Math.min(...pts.map((p) => p.x)) - 100;
+      const minY = Math.min(...pts.map((p) => p.y)) - 100;
+      const maxX = Math.max(...pts.map((p) => p.x)) + 100;
+      const maxY = Math.max(...pts.map((p) => p.y)) + 100;
+      const W = Math.max(900, Math.ceil(maxX - minX));
+      const H = Math.max(540, Math.ceil(maxY - minY));
+      const p = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`,
+        `<defs><pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#e6ecf3" stroke-width="1"/></pattern></defs>`,
+        `<rect width="100%" height="100%" fill="#f7f9fc"/><rect width="100%" height="100%" fill="url(#g)" opacity=".7"/>`,
+        `<text x="22" y="34" font-family="Segoe UI,Arial" font-size="22" font-weight="700" fill="#132238">NETLAB — Topology Evidence</text>`,
+        `<text x="22" y="55" font-family="Segoe UI,Arial" font-size="12" fill="#63748f">${esc(new Date().toISOString())} · ${topo.devices.length} devices · ${topo.links.length} links</text>`];
+      for (const ln of topo.links) {
+        const a = deviceByName(ln.a.device), b = deviceByName(ln.b.device);
+        if (!a || !b) continue;
+        const x1 = a.position.x - minX, y1 = a.position.y - minY + 70;
+        const x2 = b.position.x - minX, y2 = b.position.y - minY + 70;
+        const color = ln.up ? "#00b763" : "#d05b5b";
+        p.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${color}" stroke-width="2.5"/>`);
+        for (const [from, to, iface] of [[a, b, ln.a.interface], [b, a, ln.b.interface]]) {
+          const dx = (to.position.x - from.position.x), dy = (to.position.y - from.position.y);
+          const len = Math.hypot(dx, dy) || 1;
+          const off = Math.min(len * 0.34, Math.max(46, len / 2 - 20));
+          const tx = from.position.x - minX + (dx / len) * off;
+          const ty = from.position.y - minY + 70 + (dy / len) * off;
+          p.push(`<text x="${tx}" y="${ty}" text-anchor="middle" font-family="Segoe UI,Arial" font-size="11" fill="#63748f">${esc(shortIf(iface))}</text>`);
+        }
+      }
+      for (const d of topo.devices) {
+        const cx = d.position.x - minX, cy = d.position.y - minY + 70;
+        const glyphName = (() => {
+          const prof = catalog.devices.find((x) => x.id === d.profile_id);
+          return prof ? iconForProfile(prof) : (GLYPH[d.kind] ? d.kind : "generic");
+        })();
+        const ip = (d.interfaces || []).find((i) => i.ip)?.ip || "";
+        p.push(`<g transform="translate(${cx},${cy})">` +
+          `<rect x="-34" y="-44" width="68" height="60" rx="10" fill="#fff" stroke="#b9c8d6" stroke-width="1.5"/>` +
+          `<svg x="-24" y="-36" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#0B6FC4" stroke-width="1.5">${GLYPH[glyphName] || GLYPH.generic}</svg>` +
+          `<text y="30" text-anchor="middle" font-family="Segoe UI,Arial" font-size="12" font-weight="700" fill="#132238">${esc(d.hostname || d.name)}</text>` +
+          `<text y="45" text-anchor="middle" font-family="Segoe UI,Arial" font-size="10" fill="#63748f">${esc(roleForDevice(d))}</text>` +
+          (ip ? `<text y="59" text-anchor="middle" font-family="monospace" font-size="10" fill="#0A70D6">${esc(ip)}</text>` : "") +
+          `</g>`);
+      }
+      p.push("</svg>");
+      const svg = p.join("");
+      const img = new Image();
+      return new Promise((resolve) => {
+        img.onload = () => {
+          try {
+            const canvas = document.createElement("canvas");
+            canvas.width = W * 2; canvas.height = H * 2;
+            const ctx = canvas.getContext("2d");
+            ctx.scale(2, 2);
+            ctx.drawImage(img, 0, 0, W, H);
+            resolve(canvas.toDataURL("image/png"));
+          } catch { resolve(null); }
+        };
+        img.onerror = () => resolve(null);
+        img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      });
+    } catch {
+      return Promise.resolve(null);
+    }
+  }
+
+  async function evidencePayload() {
+    return { pngBase64: await captureTopologyPng() || undefined };
+  }
+
+  function scheduleExamSnapshot(trigger) {
+    if (examSaveTimer) clearTimeout(examSaveTimer);
+    examSaveTimer = setTimeout(() => {
+      examSaveTimer = null;
+      examSnapshot(trigger).catch(() => {});
+    }, 1800);
+  }
+
+  async function examSnapshot(trigger) {
+    if (!exam || exam.status !== "active") return null;
+    const payload = await evidencePayload();
+    payload.trigger = trigger;
+    const res = await api("POST", "/exam/session/snapshot", payload);
+    exam.lastSnapshotAt = res.capturedAt;
+    return res;
+  }
+
+  async function renderExamEvidence() {
+    if (!exam) return;
+    try {
+      const ev = await api("GET", "/exam/session/evidence", undefined, false, true);
+      const hist = Object.values(ev.commandHistories || {})
+        .map((h) => `${esc(h.historyName || h.deviceId)}: ${h.commandCount}`).join(" · ") || "none";
+      $("examEvidence").innerHTML =
+        `<div>Snapshots: <code>${ev.snapshots || 0}</code> · Last save: <code>${esc(ev.savedAt || "never")}</code></div>` +
+        `<div>Command histories: ${hist}</div>`;
+    } catch { $("examEvidence").textContent = ""; }
+  }
+
+  function renderExam() {
+    const joined = !!exam;
+    $("examJoin").classList.toggle("hidden", joined);
+    $("examWorkspace").classList.toggle("hidden", !joined);
+    $("examLeaveBtn").classList.toggle("hidden", !joined);
+    $("examStatusBadge").textContent = !joined ? "Not joined"
+      : exam.status === "completed" ? "Completed"
+        : `Q${exam.currentIndex + 1}/${exam.questions.length}`;
+    if (!joined) return;
+    $("examMeta").innerHTML =
+      `<span><b>${esc(exam.studentName)}</b> (${esc(exam.studentId)})</span>` +
+      `<span>Exam <b>${esc(exam.examTitle || exam.examId)}</b></span>` +
+      `<span>Course <b>${esc(exam.courseId || "-")}</b></span>` +
+      `<span>Last save <b>${esc(exam.lastSaveAt || "never")}</b></span>`;
+    const q = exam.questions[exam.currentIndex];
+    if (!q) {
+      $("examQuestion").innerHTML = "<h3>Examination complete</h3><p>All questions have been submitted. Use Final Submit to package the evidence.</p>";
+    } else {
+      $("examQuestion").innerHTML = `<h3>${esc(q.title || q.questionId)}</h3><p>${esc(q.instructions || "No instructions supplied.")}</p>`;
+    }
+    const locked = new Set(exam.submittedQuestions || []);
+    const active = exam.status === "active";
+    ["examSaveBtn", "examPreviewBtn", "examSubmitBtn"].forEach((id) => {
+      $(id).disabled = !active || !q;
+    });
+    $("examFinalBtn").disabled = !active;
+    $("examSubmitBtn").textContent = exam.currentIndex + 1 >= exam.questions.length
+      ? "Submit (last question)" : "Submit & Next";
+    renderExamEvidence();
+  }
+
+  async function loadExamState() {
+    if (!examToken) return;
+    try {
+      exam = await api("GET", "/exam/session", undefined, false, true);
+      renderExam();
+      if (exam.status === "active" && !topo.devices.length) {
+        const q = exam.questions[exam.currentIndex];
+        if (q) await applyAssignedTopology(q.questionId, true);
+      }
+    } catch {
+      exam = null;
+      examToken = "";
+      try { sessionStorage.removeItem("netlab-exam-token"); } catch {}
+      renderExam();
+    }
+  }
+
+  async function applyAssignedTopology(questionId, quiet = false) {
+    if (!exam) return false;
+    const res = await api("GET", `/exam/session/topology/${encodeURIComponent(questionId)}`, undefined, false, true);
+    const spec = res.assignedTopology || {};
+    if (!Array.isArray(spec.devices) || !spec.devices.length) return false;
+    if (!quiet && topo.devices.length && !confirm("Load the assigned topology for this question? This replaces the current canvas.")) return false;
+    const applied = await api("POST", "/lab/apply", { spec });
+    topo = applied.topology || topo;
+    ensurePositions();
+    renderAll();
+    scheduleFit();
+    return true;
+  }
+
+  async function joinExam() {
+    const payload = {
+      examId: $("examId").value.trim(),
+      studentId: $("examStudentId").value.trim(),
+      studentName: $("examStudentName").value.trim(),
+      accessCode: $("examAccessCode").value,
+    };
+    if (!payload.examId || !payload.studentId) {
+      examMsg("Exam ID and student ID are required.", "err");
+      return;
+    }
+    examMsg("Joining examination…");
+    try {
+      exam = await api("POST", "/exam/sessions", payload, false, true);
+      examToken = exam.token;
+      sessionStorage.setItem("netlab-exam-token", examToken);
+      renderExam();
+      const q = exam.questions[exam.currentIndex];
+      if (q && (!topo.devices.length || confirm("Load the assigned topology for this question?"))) {
+        await applyAssignedTopology(q.questionId, true);
+      }
+      examMsg(`Joined ${exam.examTitle}. Evidence capture is active.`, "ok");
+    } catch (e) {
+      examMsg(e.message, "err");
+    }
+  }
+
+  function leaveExam() {
+    exam = null;
+    examToken = "";
+    try { sessionStorage.removeItem("netlab-exam-token"); } catch {}
+    renderExam();
+    examMsg("Left the examination session. Existing evidence is retained on the server.");
+  }
+
+  function validateCurrentQuestion() {
+    const issues = [];
+    if (!exam) issues.push("No examination session is active.");
+    if (!topo.devices.length) issues.push("The topology is empty.");
+    const q = exam && exam.questions[exam.currentIndex];
+    if (!q) issues.push("There is no active question.");
+    return issues;
+  }
+
+  async function examSave(trigger = "save") {
+    if (!exam || exam.status !== "active" || examBusy) return false;
+    examBusy = true;
+    try {
+      const payload = await evidencePayload();
+      payload.trigger = trigger;
+      const res = await api("POST", "/exam/session/save", payload, false, true);
+      exam.lastSaveAt = res.capturedAt;
+      renderExam();
+      examMsg(`Saved topology version ${res.snapshotVersion} for ${res.evidence.questionId}.`, "ok");
+      return true;
+    } catch (e) {
+      examMsg("Save failed: " + e.message + " (your work remains in the local autosave; it will retry).", "err");
+      return false;
+    } finally {
+      examBusy = false;
+    }
+  }
+
+  async function examPreview() {
+    if (!exam || examBusy) return;
+    examBusy = true;
+    try {
+      const payload = await evidencePayload();
+      const res = await fetch("/api/exam/session/preview-pdf", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Workspace": WID,
+                   "X-Netlab-Exam-Token": examToken },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).detail || res.statusText);
+      const url = URL.createObjectURL(await res.blob());
+      window.open(url, "_blank", "noopener");
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+      examMsg("Provisional PDF opened in a new tab.", "ok");
+    } catch (e) {
+      examMsg("Preview failed: " + e.message, "err");
+    } finally {
+      examBusy = false;
+    }
+  }
+
+  async function examSubmit() {
+    if (!exam || examBusy) return;
+    const issues = validateCurrentQuestion();
+    if (issues.length) { examMsg("Cannot submit: " + issues.join(" "), "err"); return; }
+    const q = exam.questions[exam.currentIndex];
+    const dev = await api("GET", "/exam/session/evidence", undefined, false, true).catch(() => ({}));
+    const commandCount = Object.values(dev.commandHistories || {}).reduce((n, h) => n + (h.commandCount || 0), 0);
+    if (!commandCount && !confirm("No commands have been recorded for this question. Submit anyway?")) return;
+    if (!confirm(`Submit and lock question "${q.title || q.questionId}"? This cannot be undone.`)) return;
+    examBusy = true;
+    try {
+      const payload = await evidencePayload();
+      const res = await api("POST", "/exam/session/submit", payload, false, true);
+      examMsg(`Submitted ${res.questionId} (v${res.version}); PDF SHA-256 ${res.pdfSha256.slice(0, 12)}…`, "ok");
+      exam = await api("GET", "/exam/session", undefined, false, true);
+      renderExam();
+      const next = exam.questions[exam.currentIndex];
+      if (next && next.questionId !== q.questionId) {
+        await applyAssignedTopology(next.questionId, true);
+        examMsg(`Submitted ${res.questionId}. Now working on ${next.title || next.questionId}.`, "ok");
+      }
+    } catch (e) {
+      // A dropped response can mean the first submit succeeded. Refresh before
+      // reporting an error so the student never submits the same question twice.
+      try {
+        const fresh = await api("GET", "/exam/session", undefined, false, true);
+        if (fresh.submittedQuestions.includes(q.questionId)) {
+          exam = fresh; renderExam();
+          examMsg("Submission completed (the first request reached the server).", "ok");
+        } else examMsg("Submit failed: " + e.message, "err");
+      } catch { examMsg("Submit failed: " + e.message, "err"); }
+    } finally {
+      examBusy = false;
+    }
+  }
+
+  function saveBase64(base64, filename, mime) {
+    const bin = atob(base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
+  async function examFinal() {
+    if (!exam || examBusy) return;
+    if (!confirm("Final Submit locks every remaining question and generates the PDF/ZIP package. Continue?")) return;
+    examBusy = true;
+    try {
+      const payload = await evidencePayload();
+      const res = await api("POST", "/exam/session/final", payload, false, true);
+      saveBase64(res.zipBase64, `netlab-${exam.examId}-${exam.studentId}.zip`, "application/zip");
+      exam = await api("GET", "/exam/session", undefined, false, true);
+      renderExam();
+      examMsg(`Examination completed. ${res.questionsFinalized} final question report(s) packaged.`, "ok");
+    } catch (e) {
+      try {
+        const fresh = await api("GET", "/exam/session", undefined, false, true);
+        if (fresh.status === "completed") {
+          exam = fresh; renderExam();
+          const zip = await fetch("/api/exam/session/package", {
+            headers: { "X-Netlab-Exam-Token": examToken, "X-Workspace": WID },
+          });
+          if (zip.ok) {
+            const blob = await zip.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url; a.download = `netlab-${exam.examId}-${exam.studentId}.zip`;
+            a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000);
+          }
+          examMsg("Examination was already completed; evidence package downloaded.", "ok");
+        } else examMsg("Final submit failed: " + e.message, "err");
+      } catch { examMsg("Final submit failed: " + e.message, "err"); }
+    } finally {
+      examBusy = false;
+    }
+  }
+
+  $("examBtn").addEventListener("click", () => openWindow("examPanel"));
+  $("examJoinBtn").addEventListener("click", joinExam);
+  $("examLeaveBtn").addEventListener("click", leaveExam);
+  $("examSaveBtn").addEventListener("click", () => examSave("save"));
+  $("examPreviewBtn").addEventListener("click", examPreview);
+  $("examSubmitBtn").addEventListener("click", examSubmit);
+  $("examFinalBtn").addEventListener("click", examFinal);
+
+  // Periodic evidence capture (45 s): bounded API rate, snapshots are versioned.
+  setInterval(() => {
+    if (exam && exam.status === "active" && navigator.onLine) {
+      examSnapshot("periodic").catch(() => {});
+    }
+  }, 45_000);
 
   // Keep the serverless function warm while a lab tab is open. With 30+ active
   // tabs this removes the cold-start spike on the first topology fetch.
@@ -3141,7 +3696,12 @@
     setTimeout(() => $("topoName").focus(), 0);
   }
 
-  $("saveBtn").addEventListener("click", openLibrary);
+  $("saveBtn").addEventListener("click", () => {
+    openLibrary();
+    // The existing "Save" button also captures examination evidence when a
+    // session is active; the topology library itself is unchanged.
+    if (exam && exam.status === "active") examSave("save");
+  });
   $("openBtn").addEventListener("click", openLibrary);
 
   $("topoSaveBtn").addEventListener("click", async () => {
@@ -3229,6 +3789,21 @@
     }
   }
 
+  $("deskCmdBtn")?.addEventListener("click", () => { if (selected) { setInspectorTab("cli"); openConsoleFor(selected); } });
+  $("deskIpBtn")?.addEventListener("click", async () => {
+    if (!selected) return;
+    try { const r = await api("POST", "/cli", {device:selected, command:"ipconfig"}); $("deskOut").textContent = r.output || "(no output)"; }
+    catch(e){ $("deskOut").textContent = e.message; }
+  });
+  $("deskPingBtn")?.addEventListener("click", () => { $("testModal").classList.remove("hidden"); });
+  $("deskBrowseBtn")?.addEventListener("click", async () => {
+    const url = $("deskUrl")?.value?.trim(); if (!url) return;
+    try {
+      const r = await api("POST", "/services/http", {url, source:selected});
+      if (r.ok) $("deskOut").textContent = `HTTP ${r.status} ${r.host}${r.path}\n\n${r.content}`;
+      else $("deskOut").textContent = `Error: ${r.error}`;
+    } catch(e){ $("deskOut").textContent = e.message; }
+  });
   $("sampleBtn").addEventListener("click", loadSample);
   $("emptySampleBtn").addEventListener("click", loadSample);
   $("emptyLabBtn").addEventListener("click", openTemplates);
@@ -3434,6 +4009,7 @@
       else applyView();
       renderTopoList();
       if (topo.devices.length) snapshotSpec().catch(() => {});
+      await loadExamState();
     } catch (e) {
       toast("Failed to load topology: " + e.message, "err");
       $("catalogList").innerHTML =

@@ -602,6 +602,126 @@ def remove_module(name: str, body: ModuleActionIn, x_workspace: str | None = Hea
 
 
 @app.post("/api/cli")
+
+# ----------------------------------------------------------- services (Phase 2)
+
+class ServicesIn(BaseModel):
+    services: dict
+
+
+@app.get("/api/devices/{name}/services")
+def get_services(name: str, x_workspace: str | None = Header(default=None)):
+    w = ws(x_workspace)
+    with w.lock:
+        d = w.net.devices.get(name)
+        if not d:
+            raise HTTPException(404, "no such device")
+        return {"name": name, "services": getattr(d, 'services', {}), "dns_local": getattr(d, 'dns_local', {})}
+
+
+@app.post("/api/devices/{name}/services")
+def set_services(name: str, body: ServicesIn, x_workspace: str | None = Header(default=None)):
+    w = ws(x_workspace)
+    with w.lock:
+        d = w.net.devices.get(name)
+        if not d:
+            raise HTTPException(404, "no such device")
+        if not hasattr(d, 'services'):
+            raise HTTPException(400, "device does not support services")
+        for k, v in (body.services or {}).items():
+            if isinstance(v, dict):
+                d.services.setdefault(k, {}).update(v)
+            else:
+                d.services[k] = v
+        dns = d.services.get('dns') or {}
+        if dns.get('enabled'):
+            d.dns_local = {str(r.get('name','')).lower().rstrip('.'): str(r.get('ip','')).strip()
+                           for r in (dns.get('records') or []) if r.get('name') and r.get('ip')}
+        return {"ok": True, "services": d.services}
+
+
+class HttpBrowseIn(BaseModel):
+    url: str
+    source: str | None = None
+
+
+@app.post("/api/services/http")
+def sim_http_browse(body: HttpBrowseIn, x_workspace: str | None = Header(default=None)):
+    w = ws(x_workspace)
+    with w.lock:
+        url = (body.url or '').strip()
+        hostpart = url.replace('http://','').replace('https://','').split('/')[0].split(':')[0].lower()
+        path = '/'
+        tmp = url.replace('http://','').replace('https://','')
+        if '/' in tmp:
+            path = '/' + tmp.split('/',1)[1]
+        if not path: path = '/'
+        target = None
+        for dev in w.net.devices.values():
+            for iface in getattr(dev,'interfaces',{}).values():
+                if iface.ip == hostpart:
+                    target = dev
+                    break
+            if target: break
+        if target is None:
+            ip = w.net.resolve_name(hostpart)
+            if ip:
+                for dev in w.net.devices.values():
+                    for iface in getattr(dev,'interfaces',{}).values():
+                        if iface.ip == ip:
+                            target = dev
+                            break
+                    if target: break
+        if target is None:
+            return {"ok": False, "error": f"Host not found: {hostpart}"}
+        svc = getattr(target, 'services', {}) or {}
+        http_cfg = svc.get('http') or {}
+        if not http_cfg.get('enabled'):
+            return {"ok": False, "error": f"HTTP service is not enabled on {target.name}"}
+        for page in (http_cfg.get('pages') or []):
+            if str(page.get('path','/')) == path:
+                return {"ok": True, "host": target.name, "path": path, "status": 200, "content": page.get('content','')}
+        pages = http_cfg.get('pages') or []
+        if pages:
+            return {"ok": True, "host": target.name, "path": path, "status": 200, "content": pages[0].get('content',''), "note": "default page"}
+        return {"ok": False, "error": "No pages configured"}
+
+
+@app.post("/api/services/action")
+def sim_service_action(body: dict, x_workspace: str | None = Header(default=None)):
+    w = ws(x_workspace)
+    with w.lock:
+        name = body.get('device')
+        action = body.get('action')
+        d = w.net.devices.get(name)
+        if not d or not hasattr(d, 'services'):
+            raise HTTPException(404, 'service device not found')
+        svc = d.services
+        if action == 'ntp':
+            ntp = svc.get('ntp') or {}
+            if not ntp.get('enabled'):
+                return {'ok': False, 'error': 'NTP service is disabled'}
+            return {'ok': True, 'time': '2026-01-01T00:00:00Z', 'stratum': ntp.get('stratum',8), 'device': name}
+        if action == 'syslog':
+            sl = svc.get('syslog') or {}
+            if not sl.get('enabled'):
+                return {'ok': False, 'error': 'Syslog service is disabled'}
+            msg = str(body.get('message','test log'))
+            logs = sl.setdefault('logs', [])
+            logs.append({'message': msg})
+            return {'ok': True, 'count': len(logs), 'logs': logs[-20:]}
+        if action == 'ftp-list':
+            ftp = svc.get('ftp') or {}
+            if not ftp.get('enabled'):
+                return {'ok': False, 'error': 'FTP service is disabled'}
+            return {'ok': True, 'files': ftp.get('files', [])}
+        if action == 'tftp-list':
+            tftp = svc.get('tftp') or {}
+            if not tftp.get('enabled'):
+                return {'ok': False, 'error': 'TFTP service is disabled'}
+            return {'ok': True, 'files': tftp.get('files', [])}
+        return {'ok': False, 'error': f'unsupported action: {action}'}
+
 def run_cli(request: Request, body: CliIn, x_workspace: str | None = Header(default=None)):
     w = ws(x_workspace)
     with w.lock:

@@ -1,14 +1,14 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MAK-NetworkLab — Network Simulator</title>
+  <title>MAK-NetworkLab â€” Network Simulator</title>
   <link rel="icon" type="image/png" href="/static/assets/favicon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=netlab21" />
+  <link rel="stylesheet" href="/static/style.css?v=netlab23" />
 </head>
 <body>
   <!-- ============================================================ HEADER -->
@@ -19,7 +19,7 @@
       </span>
       <div class="brand-text">
         <b>MAK<span>-NetworkLab</span></b>
-        <small>Learn · Simulate · Practice</small>
+        <small>Learn Â· Simulate Â· Practice</small>
       </div>
     </div>
 
@@ -54,6 +54,10 @@
         <button id="saveBtn" class="btn" type="button" title="Save topology to the local library">
           <svg class="ic" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg>
           Save
+        </button>
+        <button id="examBtn" class="btn" type="button" title="Open the examination evidence panel">
+          <svg class="ic" viewBox="0 0 24 24"><path d="M7 3h10l2 4v14H5V7z"/><path d="M9 3v4h6V3M9 13h6M9 17h4"/></svg>
+          Exam
         </button>
         <button id="openBtn" class="btn" type="button" title="Open a saved topology or import a .pkt file">
           <svg class="ic" viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/><path d="M3 7V5h6l2 2"/></svg>
@@ -192,7 +196,7 @@
           <div id="hint" class="hidden"></div>
 
           <div id="connPanel" class="conn-panel hidden">
-            <div class="conn-panel-head"><span>Connection</span><button id="connPanelClose" class="ghost-btn" type="button">✕</button></div>
+            <div class="conn-panel-head"><span>Connection</span><button id="connPanelClose" class="ghost-btn" type="button">âœ•</button></div>
             <div id="connPanelBody" class="conn-panel-body">Select a connection.</div>
             <button id="connDeleteBtn" class="btn btn-danger" type="button" disabled>Delete connection</button>
           </div>
@@ -221,15 +225,17 @@
         <div class="device-summary">
           <div id="devIcon" class="dev-summary-icon"></div>
           <div class="dev-summary-text">
-            <div id="devName" class="dev-name">—</div>
-            <div id="devModel" class="dev-model">—</div>
-            <div id="devStatus" class="dev-status"><span class="led"></span><span>—</span></div>
+            <div id="devName" class="dev-name">â€”</div>
+            <div id="devModel" class="dev-model">â€”</div>
+            <div id="devStatus" class="dev-status"><span class="led"></span><span>â€”</span></div>
           </div>
         </div>
 
         <div class="itabs" role="tablist">
           <button class="itab active" type="button" data-itab="physical">Physical</button>
           <button class="itab" type="button" data-itab="config">Config</button>
+          <button class="itab" type="button" data-itab="services">Services</button>
+          <button class="itab" type="button" data-itab="desktop">Desktop</button>
           <button class="itab" type="button" data-itab="cli">CLI</button>
           <button class="itab" type="button" data-itab="info">Info</button>
         </div>
@@ -295,6 +301,28 @@
           <pre id="cfgResult" class="cfg-result" hidden></pre>
         </div>
 
+        <div class="itab-body hidden" id="itab-services">
+          <div class="section-eyebrow">Server Services</div>
+          <div id="servicesBody" class="info-body"><div class="muted">Select a host/server to manage services.</div></div>
+        </div>
+
+        <div class="itab-body hidden" id="itab-desktop">
+          <div class="section-eyebrow">Desktop / Applications</div>
+          <div class="desktop-apps">
+            <button class="btn block" type="button" id="deskCmdBtn">Command Prompt (CLI)</button>
+            <button class="btn block" type="button" id="deskIpBtn">IP Configuration</button>
+            <button class="btn block" type="button" id="deskPingBtn">Ping / Reachability Test</button>
+            <div class="field" style="margin-top:10px;">
+              <label>Web Browser (simulated HTTP)</label>
+              <div class="row" style="gap:6px;">
+                <input id="deskUrl" class="input" type="text" placeholder="http://10.0.0.10/" />
+                <button class="btn" type="button" id="deskBrowseBtn">Go</button>
+              </div>
+            </div>
+            <pre id="deskOut" class="cfg-result" style="margin-top:10px; min-height:90px; white-space:pre-wrap;"></pre>
+          </div>
+        </div>
+
         <div class="itab-body hidden" id="itab-cli">
           <div class="side-term">
             <div class="side-term-head"><span id="devCliTarget">No device</span><span class="led-dim"></span></div>
@@ -340,7 +368,7 @@
       <pre id="cliOut"></pre>
       <div class="term-input">
         <span id="cliPrompt"></span>
-        <input id="cliCmd" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command — ? for help, Tab completes, ↑/↓ history" disabled />
+        <input id="cliCmd" type="text" autocomplete="off" spellcheck="false" placeholder="Type a command â€” ? for help, Tab completes, â†‘/â†“ history" disabled />
         <button id="cliRunBtn" class="send-btn" type="button" title="Run command">
           <svg class="ic" viewBox="0 0 24 24"><path d="M4 12l16-8-6 8 6 8z"/></svg>
         </button>
@@ -396,9 +424,9 @@
     <div class="an-panel" id="an-packets">
       <div class="an-filterbar">
         <svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
-        <input id="capFilter" type="text" autocomplete="off" spellcheck="false" placeholder="display filter — icmp, arp, dhcp, ip.addr == 192.168.1.10" />
+        <input id="capFilter" type="text" autocomplete="off" spellcheck="false" placeholder="display filter â€” icmp, arp, dhcp, ip.addr == 192.168.1.10" />
         <button id="capFilterApply" class="text-btn" type="button">Apply</button>
-        <button id="capFilterClear" class="icon-btn sm" type="button" title="Clear filter">✕</button>
+        <button id="capFilterClear" class="icon-btn sm" type="button" title="Clear filter">âœ•</button>
       </div>
       <div class="an-listpane">
         <table id="capTable" class="cap-table">
@@ -415,7 +443,7 @@
           <tbody id="capRows"></tbody>
         </table>
         <div class="an-empty" id="capEmpty">
-          <span class="an-empty-ic">◎</span>
+          <span class="an-empty-ic">â—Ž</span>
           <b>No packets captured</b>
           <span>Run a ping from a host terminal to see traffic here.</span>
         </div>
@@ -433,12 +461,59 @@
           <div id="capDetail" class="cap-detail"><div class="placeholder">Select a packet to inspect its layers.</div></div>
         </div>
         <div class="an-pane an-hex">
-          <div class="an-pane-h">Bytes — hex + ASCII</div>
+          <div class="an-pane-h">Bytes â€” hex + ASCII</div>
           <pre id="capHex" class="cap-hex"></pre>
         </div>
       </div>
     </div>
     <div class="win-resize" data-win="analyzer" title="Resize"></div>
+  </section>
+
+  <!-- ============================================ EXAMINATION EVIDENCE PANEL -->
+  <section id="examPanel" class="float-window hidden" aria-label="Examination evidence" aria-hidden="true" data-window="examPanel">
+    <div class="panel-head exam-head win-drag">
+      <svg class="ic head-ic" viewBox="0 0 24 24"><path d="M7 3h10l2 4v14H5V7z"/><path d="M9 3v4h6V3M9 13h6M9 17h4"/></svg>
+      <span class="panel-title">Examination Evidence</span>
+      <span class="panel-badge" id="examStatusBadge">Not joined</span>
+      <span class="spacer"></span>
+      <button class="icon-btn win-btn" type="button" data-win="examPanel" data-act="min" title="Minimize">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+      </button>
+      <button class="icon-btn win-btn" type="button" data-win="examPanel" data-act="max" title="Maximize">
+        <svg class="ic" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1"/></svg>
+      </button>
+      <button class="icon-btn win-btn win-close" type="button" data-win="examPanel" data-act="close" title="Close">
+        <svg class="ic" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="exam-body">
+      <section id="examJoin" class="exam-section">
+        <div class="section-eyebrow">Join examination</div>
+        <div class="exam-grid">
+          <label class="field">Exam ID<input id="examId" type="text" autocomplete="off" placeholder="EX-2026-01" /></label>
+          <label class="field">Student ID<input id="examStudentId" type="text" autocomplete="off" placeholder="STU-001" /></label>
+          <label class="field">Student name<input id="examStudentName" type="text" autocomplete="off" placeholder="Full name" /></label>
+          <label class="field">Access code<input id="examAccessCode" type="password" autocomplete="off" placeholder="If required" /></label>
+        </div>
+        <div class="row">
+          <button id="examJoinBtn" class="btn btn-primary" type="button">Start / Resume</button>
+          <button id="examLeaveBtn" class="btn hidden" type="button">Leave session</button>
+        </div>
+      </section>
+      <section id="examWorkspace" class="exam-section hidden">
+        <div id="examMeta" class="exam-meta"></div>
+        <div id="examQuestion" class="exam-question"></div>
+        <div id="examEvidence" class="exam-evidence"></div>
+        <div class="row exam-actions">
+          <button id="examSaveBtn" class="btn" type="button">Save</button>
+          <button id="examPreviewBtn" class="btn" type="button">Preview PDF</button>
+          <button id="examSubmitBtn" class="btn btn-primary" type="button">Submit &amp; Next</button>
+          <button id="examFinalBtn" class="btn btn-stop" type="button">Final Submit</button>
+        </div>
+      </section>
+      <div id="examMsg" class="exam-msg"></div>
+    </div>
+    <div class="win-resize" data-win="examPanel" title="Resize"></div>
   </section>
 
   <!-- ============================================================ STATUS BAR -->
@@ -452,6 +527,7 @@
       <svg class="ic" viewBox="0 0 24 24"><path d="M4 19V5h16v14z"/><path d="M8 15l2.5-4 2.5 2 2-3 3 5"/></svg>
       Packet Capture
     </button>
+    <a class="sb-btn" href="/static/faculty.html" target="_blank" rel="noopener" title="Faculty submission viewer">Faculty Viewer</a>
   </footer>
 
   <!-- ============================================================ MODALS -->
@@ -460,9 +536,9 @@
       <div class="modal-head">
         <div>
           <div class="modal-title">Topology Library</div>
-          <div class="modal-sub">Saved in this browser · portable lab .pkt</div>
+          <div class="modal-sub">Saved in this browser Â· portable lab .pkt</div>
         </div>
-        <button class="icon-btn" data-close="libraryModal" type="button">✕</button>
+        <button class="icon-btn" data-close="libraryModal" type="button">âœ•</button>
       </div>
       <div class="modal-body library-body">
         <section class="lib-section">
@@ -491,9 +567,9 @@
       <div class="modal-head">
         <div>
           <div class="modal-title">Lab Templates</div>
-          <div class="modal-sub">Ready-made CCNA → CCIE scenarios. Loading replaces the current topology.</div>
+          <div class="modal-sub">Ready-made CCNA â†’ CCIE scenarios. Loading replaces the current topology.</div>
         </div>
-        <button class="icon-btn" data-close="templatesModal" type="button">✕</button>
+        <button class="icon-btn" data-close="templatesModal" type="button">âœ•</button>
       </div>
       <div class="modal-body">
         <div id="templateList" class="template-list"><div class="muted">Loading templates...</div></div>
@@ -508,7 +584,7 @@
           <div class="modal-title">NetLab Tutor</div>
           <div class="modal-sub">Diagnoses the live topology, then answers with IOS guidance.</div>
         </div>
-        <button class="icon-btn" data-close="tutorModal" type="button">✕</button>
+        <button class="icon-btn" data-close="tutorModal" type="button">âœ•</button>
       </div>
       <div class="modal-body">
         <textarea id="tutorQ" rows="3" placeholder="Ask a question, e.g. why can't PC1 reach 192.168.2.10?"></textarea>
@@ -530,7 +606,7 @@
           <div class="modal-title">Reachability Test</div>
           <div class="modal-sub">ICMP echoes injected into the simulation; frames land in the analyzer.</div>
         </div>
-        <button class="icon-btn" data-close="pingModal" type="button">✕</button>
+        <button class="icon-btn" data-close="pingModal" type="button">âœ•</button>
       </div>
       <div class="modal-body">
         <label class="field">Source
@@ -550,9 +626,9 @@
       <div class="modal-head">
         <div>
           <div class="modal-title">About MAK-NetworkLab</div>
-          <div class="modal-sub">Learn · Simulate · Practice</div>
+          <div class="modal-sub">Learn Â· Simulate Â· Practice</div>
         </div>
-        <button class="icon-btn" data-close="aboutModal" type="button">✕</button>
+        <button class="icon-btn" data-close="aboutModal" type="button">âœ•</button>
       </div>
       <div class="modal-body about-body">
         <p>A browser-based network simulator for practising Cisco-style IOS configuration:
@@ -573,6 +649,6 @@
   <div id="toast" class="toast hidden" role="status"></div>
 
   <script src="/static/tutor_ai.js?v=netlab5"></script>
-  <script src="/static/app.js?v=netlab21"></script>
+  <script src="/static/app.js?v=netlab23"></script>
 </body>
 </html>
