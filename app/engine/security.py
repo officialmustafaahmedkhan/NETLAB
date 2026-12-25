@@ -99,10 +99,13 @@ def match_signature(rt: "Router", ip) -> Optional[dict]:
             want = sig.get("icmp_type")
             if want is None or getattr(ip.payload, "icmp_type", None) == want:
                 return sig
-        elif proto in ("tcp", "udp") and ip.protocol == PROTO_UDP:
-            # this engine only models UDP on the data plane; match on port
+        elif proto == "udp" and ip.protocol == PROTO_UDP:
             want = sig.get("port")
-            if want is None or ip.dst_port == want:
+            if want is None or getattr(ip, 'dst_port', None) == want:
+                return sig
+        elif proto == "tcp" and ip.protocol == PROTO_TCP:
+            want = sig.get("port")
+            if want is None or getattr(ip, 'dst_port', None) == want:
                 return sig
         elif proto == "ip":
             return sig

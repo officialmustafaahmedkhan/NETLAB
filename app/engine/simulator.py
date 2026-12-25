@@ -922,17 +922,19 @@ class Network:
         if iface.nat_role == "outside":
             ip = self._nat_inbound(rt, ip)
         if any(i.ip == ip.dst_ip for i in rt.interfaces.values()) or ip.dst_ip in self._active_hsrp_vips(rt):
-            if ip.payload.icmp_type == ICMP_ECHO_REQUEST:
+            inner = ip.payload
+            if isinstance(inner, IcmpMessage) and inner.icmp_type == ICMP_ECHO_REQUEST:
                 reply = IpPacket(
                     src_ip=ip.dst_ip,
                     dst_ip=ip.src_ip,
                     protocol=PROTO_ICMP,
-                    payload=IcmpMessage(ICMP_ECHO_REPLY, ip.payload.identifier, ip.payload.sequence),
+                    payload=IcmpMessage(ICMP_ECHO_REPLY, inner.identifier, inner.sequence),
                 )
                 route = self._route_lookup(rt, reply.dst_ip)
                 if route:
                     egress, next_hop = route
                     self._send_or_arp(rt, egress, next_hop, reply, capture, queue, ctx)
+            # Non-ICMP traffic to router local address is not fully terminated here.
             return
         # forward
         ip = copy.copy(ip)
@@ -1020,8 +1022,19 @@ class Network:
             out = copy.copy(ip)
             out.dst_ip = inside_local
             out.payload = copy.copy(ip.payload)
-            out.payload.identifier = orig_id
+            if hasattr(out.payload, 'identifier'):
+                out.payload.identifier = orig_id
             return out
+        # UDP/TCP PAT reverse (by destination port on return traffic)
+        if ip.protocol in (PROTO_UDP, PROTO_TCP):
+            proto = 'udp' if ip.protocol == PROTO_UDP else 'tcp'
+            rkey = (proto, ip.dst_ip, getattr(ip, 'dst_port', None), ip.src_ip, getattr(ip, 'src_port', None))
+            if rkey in rt.nat_pat_reverse:
+                inside_local, orig_port = rt.nat_pat_reverse[rkey]
+                out = copy.copy(ip)
+                out.dst_ip = inside_local
+                out.dst_port = orig_port
+                return out
         return ip
 
     def _nat_outbound(self, rt: Router, ip: IpPacket, egress: Interface) -> IpPacket:
@@ -1029,7 +1042,7 @@ class Network:
             if ip.src_ip == inside_local:
                 out = copy.copy(ip)
                 out.src_ip = inside_global
-                self._record_nat(rt, "icmp", inside_local, inside_global, ip.dst_ip)
+                self._record_nat(rt, "static", inside_local, inside_global, ip.dst_ip)
                 return out
         for rule in rt.nat_dynamic:
             if not acl_mod.source_permitted(rt.acls.get(rule["acl"], {}), ip.src_ip):
@@ -1038,22 +1051,38 @@ class Network:
                 global_ip = self._pat_global(rt, rule, egress)
                 if global_ip is None:
                     return ip
-                ident = getattr(ip.payload, "identifier", 0)
-                new_id = rt.nat_next_id
-                rt.nat_next_id += 1
-                rt.nat_pat_reverse[("icmp", global_ip, new_id)] = (ip.src_ip, ident)
-                out = copy.copy(ip)
-                out.src_ip = global_ip
-                out.payload = copy.copy(ip.payload)
-                out.payload.identifier = new_id
-                self._record_nat(rt, "icmp", ip.src_ip, global_ip, ip.dst_ip, overload=True)
-                return out
+                # ICMP PAT
+                if ip.protocol == PROTO_ICMP:
+                    ident = getattr(ip.payload, "identifier", 0)
+                    new_id = rt.nat_next_id
+                    rt.nat_next_id += 1
+                    rt.nat_pat_reverse[("icmp", global_ip, new_id)] = (ip.src_ip, ident)
+                    out = copy.copy(ip)
+                    out.src_ip = global_ip
+                    out.payload = copy.copy(ip.payload)
+                    out.payload.identifier = new_id
+                    self._record_nat(rt, "icmp", ip.src_ip, global_ip, ip.dst_ip, overload=True)
+                    return out
+                # UDP/TCP PAT
+                if ip.protocol in (PROTO_UDP, PROTO_TCP):
+                    proto = 'udp' if ip.protocol == PROTO_UDP else 'tcp'
+                    orig_port = getattr(ip, 'src_port', 0) or 0
+                    new_port = rt.nat_next_id
+                    rt.nat_next_id += 1
+                    # reverse key: (proto, global_ip, new_port, dst_ip, dst_port)
+                    rt.nat_pat_reverse[(proto, global_ip, new_port, ip.dst_ip, getattr(ip, 'dst_port', None))] = (ip.src_ip, orig_port)
+                    out = copy.copy(ip)
+                    out.src_ip = global_ip
+                    out.src_port = new_port
+                    self._record_nat(rt, proto, ip.src_ip, global_ip, ip.dst_ip, overload=True)
+                    return out
+                return ip
             global_ip = self._pool_alloc(rt, rule, ip.src_ip)
             if global_ip is None:
                 return ip
             out = copy.copy(ip)
             out.src_ip = global_ip
-            self._record_nat(rt, "icmp", ip.src_ip, global_ip, ip.dst_ip)
+            self._record_nat(rt, "dynamic", ip.src_ip, global_ip, ip.dst_ip)
             return out
         return ip
 
