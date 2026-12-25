@@ -289,9 +289,10 @@
   }
 
   function iconForProfile(profile) {
+    // Prefer explicit profile icon (distinct device art), then engine kind.
+    if (profile.icon && GLYPH[profile.icon]) return profile.icon;
     const kind = profile.engine_kind || profile.device_type || "generic";
     if (GLYPH[kind]) return kind;
-    if (profile.icon && GLYPH[profile.icon]) return profile.icon;
     const cat = String(profile.category || "");
     if (cat.startsWith("End")) return "host";
     if (cat.startsWith("Server")) return "server";
