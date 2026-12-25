@@ -601,8 +601,6 @@ def remove_module(name: str, body: ModuleActionIn, x_workspace: str | None = Hea
         return {"ok": True, "result": res, "topology": w.topology(), "hardware": catalog_hardware.device_hardware_view(dev, profile.to_dict() if profile else {})}
 
 
-@app.post("/api/cli")
-
 # ----------------------------------------------------------- services (Phase 2)
 
 class ServicesIn(BaseModel):
@@ -722,6 +720,8 @@ def sim_service_action(body: dict, x_workspace: str | None = Header(default=None
             return {'ok': True, 'files': tftp.get('files', [])}
         return {'ok': False, 'error': f'unsupported action: {action}'}
 
+
+@app.post("/api/cli")
 def run_cli(request: Request, body: CliIn, x_workspace: str | None = Header(default=None)):
     w = ws(x_workspace)
     with w.lock:
