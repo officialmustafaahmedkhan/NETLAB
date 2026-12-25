@@ -286,7 +286,7 @@ class Network:
         if host.primary.ip is None:
             return {"ok": False, "error": f"{src} has no IP address"}
         self.compute_spanning_tree()
-        self.compute_ospf()
+        self.compute_dynamic_routes()
         bgp_mod.compute(self)
         igp_mod.compute(self)
 
@@ -349,7 +349,7 @@ class Network:
         if host.primary.ip is None:
             return {"ok": False, "error": f"{src} has no IP address"}
         self.compute_spanning_tree()
-        self.compute_ospf()
+        self.compute_dynamic_routes()
         bgp_mod.compute(self)
         igp_mod.compute(self)
         original = dst_ip
@@ -1562,6 +1562,23 @@ class Network:
                 return candidate
         return None
 
+    def compute_dynamic_routes(self) -> None:
+        """Refresh dynamic routing protocols (OSPF/BGP/EIGRP/RIP)."""
+        try:
+            self.compute_dynamic_routes()
+        except Exception:
+            pass
+        try:
+            from . import bgp as _bgp
+            _bgp.compute(self)
+        except Exception:
+            pass
+        try:
+            from . import igp as _igp
+            _igp.compute(self)
+        except Exception:
+            pass
+
     # ------------------------------------------------------------------- OSPF
     def compute_ospf(self) -> None:
         """Build OSPF adjacencies over shared subnets and install routes via SPF.
@@ -1640,7 +1657,7 @@ class Network:
 
     def ospf_neighbors(self, rt: Router) -> List[dict]:
         """Neighbour list for `show ip ospf neighbor` (recomputed on demand)."""
-        self.compute_ospf()
+        self.compute_dynamic_routes()
         bgp_mod.compute(self)
         igp_mod.compute(self)
         result = []

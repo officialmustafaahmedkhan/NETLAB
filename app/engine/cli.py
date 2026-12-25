@@ -510,6 +510,7 @@ class CLISession:
             network, mask, next_hop = parts[2], parts[3], parts[4]
             prefix = ipaddress.IPv4Network(f"0.0.0.0/{mask}").prefixlen if "." in mask else int(mask)
             self.device.static_routes.append((network, prefix, next_hop))
+            self.network.compute_dynamic_routes()
             return ""
         # ip dhcp snooping [vlan <id>]  (switch global) — checked before pool
         if (len(parts) >= 3 and _match(parts[1], "dhcp") == "dhcp"
@@ -913,6 +914,7 @@ class CLISession:
             inv = int(ipaddress.ip_address(wildcard))
             prefix = 32 - bin(inv).count("1")
             self.device.ospf_networks.append((net, prefix, area))
+            self.network.compute_dynamic_routes()
             return ""
         raise ValueError("Incomplete command")
 
@@ -932,12 +934,14 @@ class CLISession:
                 self.device.eigrp_networks.append((net, prefix))
             else:
                 self.device.rip_networks.append((net, prefix))
+            self.network.compute_dynamic_routes()
             return ""
         if cmd == "redistribute" and len(parts) >= 2:
             src = _match(parts[1], "connected", "static", "ospf", "bgp", "eigrp", "rip")
             if src is None:
                 raise ValueError("unsupported redistribute source")
             self.device.redistribute.setdefault(target, set()).add(src)
+            self.network.compute_dynamic_routes()
             return ""
         if cmd in ("version", "auto-summary", "passive-interface", "default-metric", "no"):
             return ""  # accepted, no behavioural effect in this model
@@ -1027,6 +1031,7 @@ class CLISession:
                 self.device.eigrp_asn = None
                 self.device.eigrp_networks = []
                 self.device.eigrp_routes = []
+                self.network.compute_dynamic_routes()
                 return ""
             if proto == "ospf":
                 if not isinstance(self.device, Router):
@@ -1610,7 +1615,7 @@ class CLISession:
         if what.startswith("ip") and len(parts) >= 4 and parts[2].startswith("ospf") and parts[3].startswith("data"):
             return "OSPF Router with ID (process)\n\n                Router Link States (Area 0)\n\n  (simulated - LSDB summary unavailable in this build)"
         if what.startswith("ip") and len(parts) >= 4 and parts[2].startswith("eigrp") and parts[3].startswith("top"):
-            return "EIGRP-IPv4 Topology Table (simulated)\n(use show ip route eigrp for installed routes)"
+            return self._show_ip_eigrp_topology()
         if what.startswith("interfaces") and len(parts) >= 3 and parts[2].startswith("trunk"):
             return self._show_interfaces_trunk()
         if what.startswith("interfaces") or what.startswith("interface"):
@@ -1679,7 +1684,7 @@ class CLISession:
     def _show_ip_route(self):
         if not isinstance(self.device, Router):
             return "% Not a router"
-        self.network.compute_ospf()
+        self.network.compute_dynamic_routes()
         bgp_mod.compute(self.network)
         igp_mod.compute(self.network)
         rows = ["Codes: C - connected, S - static, O - OSPF, D - EIGRP, "
@@ -1735,6 +1740,19 @@ class CLISession:
                 "Address          Interface"]
         for n in nbrs:
             rows.append(f"{n['address']:<16} {n['interface']}")
+        return "\n".join(rows)
+
+    def _show_ip_eigrp_topology(self):
+        if not isinstance(self.device, Router) or self.device.eigrp_asn is None:
+            return "% EIGRP not running"
+        self.network.compute_dynamic_routes()
+        rows = [f"EIGRP-IPv4 Topology Table for AS({self.device.eigrp_asn})"]
+        if not self.device.eigrp_routes:
+            rows.append("(no learned routes)")
+            return "\n".join(rows)
+        for net, prefix, nh, metric in self.device.eigrp_routes:
+            rows.append(f"P {net}/{prefix}, 1 successors, FD is {metric}")
+            rows.append(f"        via {nh}")
         return "\n".join(rows)
 
     def _show_ip_ospf_neighbor(self):
