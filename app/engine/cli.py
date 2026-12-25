@@ -280,7 +280,7 @@ class CLISession:
 
     def _priv(self, parts):
         cmd = _match(parts[0], "configure", "ping", "traceroute", "tracert", "show", "disable",
-                     "write", "reload", "clear", "ipconfig", "nslookup", "arp", "tcping", "telnet", "netstat")
+                     "write", "copy", "reload", "clear", "ipconfig", "nslookup", "arp", "tcping", "telnet", "netstat")
         if cmd == "configure":
             self.mode = CONFIG
             return "Enter configuration commands, one per line. End with CNTL/Z."
@@ -305,8 +305,23 @@ class CLISession:
             return self._clear(parts)
         if cmd == "show":
             return self._show(parts)
+        if cmd == "copy":
+            if len(parts) >= 3 and parts[1].lower().startswith('run') and parts[2].lower().startswith('start'):
+                self.network.startup_configs[self.device.name] = self._running_config_lines()
+                return "Destination filename [startup-config]?\nBuilding configuration...\n[OK]"
+            if len(parts) >= 3 and parts[1].lower().startswith('start') and parts[2].lower().startswith('run'):
+                cfg = (getattr(self.network, 'startup_configs', {}) or {}).get(self.device.name)
+                if not cfg:
+                    return "% startup-config not present"
+                for line in cfg:
+                    self.execute(line)
+                return "[OK]"
+            raise ValueError("Incomplete command")
         if cmd == "write":
+            self.network.startup_configs[self.device.name] = self._running_config_lines()
             return "Building configuration...\n[OK]"
+        if cmd == "reload":
+            return "Reload requested. (simulated: use copy startup-config running-config to restore)"
         return "% Invalid input - type ? for a list of commands"
 
     def _config(self, parts):
@@ -481,6 +496,11 @@ class CLISession:
         return self._config(parts)
 
     def _config_ip(self, parts):
+        if len(parts) == 2 and parts[1].lower() == "routing":
+            if not isinstance(self.device, Router):
+                raise ValueError("ip routing only valid on a router")
+            self.device.ip_routing = True
+            return ""
         if len(parts) >= 3 and _match(parts[1], "default-gateway") == "default-gateway":
             self.device.gateway = parts[2]
             return ""
@@ -940,6 +960,21 @@ class CLISession:
         raise ValueError("Incomplete command")
 
     def _config_no(self, parts):
+        if len(parts) == 3 and _match(parts[1], "ip") == "ip" and parts[2].lower() == "routing":
+            if not isinstance(self.device, Router):
+                raise ValueError("ip routing only valid on a router")
+            self.device.ip_routing = False
+            return ""
+        if len(parts) >= 3 and parts[1].lower() == "banner" and parts[2].lower().startswith("motd"):
+            self.device.banner_motd = None
+            return ""
+        if len(parts) >= 3 and parts[1].lower() == "enable" and parts[2].lower() in ("secret","password"):
+            if parts[2].lower() == 'secret': self.device.enable_secret = None
+            else: self.device.enable_password = None
+            return ""
+        if len(parts) >= 2 and parts[1].lower() == "service":
+            self.device.service_password_encryption = False
+            return ""
         if (len(parts) >= 3 and _match(parts[1], "ip") == "ip"
                 and _match(parts[2], "default-gateway") == "default-gateway"):
             if not isinstance(self.device, (Host, Switch)):
@@ -1106,7 +1141,8 @@ class CLISession:
         cmd = _match(parts[0], "ip", "ipv6", "no", "shutdown", "switchport",
                      "standby", "vrrp", "channel-group",
                      "zone-member", "dot1x", "authentication",
-                     "encapsulation", "interface", "clock", "clockrate")
+                     "encapsulation", "interface", "clock", "clockrate",
+                     "description", "speed", "duplex")
         if cmd == "interface":
             # IOS allows picking another interface directly from config-if.
             self.iface = None
@@ -1114,6 +1150,17 @@ class CLISession:
             return self._config(parts)
         if cmd == "encapsulation":
             return self._encapsulation(parts)
+        if cmd == "description":
+            self.iface.description = " ".join(parts[1:]) if len(parts) > 1 else ""
+            return ""
+        if cmd == "speed":
+            if len(parts) < 2: raise ValueError("Incomplete command")
+            self.iface.speed = str(parts[1])
+            return ""
+        if cmd == "duplex":
+            if len(parts) < 2: raise ValueError("Incomplete command")
+            self.iface.duplex = str(parts[1]).lower()
+            return ""
         if cmd == "zone-member":
             self._require_router("zone-member")
             # zone-member security <zone>
@@ -1193,9 +1240,18 @@ class CLISession:
             self.iface.enabled = False
             return ""
         if cmd == "no" and len(parts) >= 2:
-            sub = _match(parts[1], "shutdown", "ip", "encapsulation")
+            sub = _match(parts[1], "shutdown", "ip", "encapsulation", "description", "speed", "duplex", "switchport")
             if sub == "shutdown":
                 self.iface.enabled = True
+                return ""
+            if sub == "description":
+                self.iface.description = None
+                return ""
+            if sub == "speed":
+                self.iface.speed = None
+                return ""
+            if sub == "duplex":
+                self.iface.duplex = None
                 return ""
             if sub == "ip" and len(parts) >= 3 and _match(parts[2], "address") == "address":
                 self.iface.ip = None
@@ -1204,6 +1260,17 @@ class CLISession:
             if sub == "encapsulation" and getattr(self.iface, "parent", None) is not None:
                 self.iface.dot1q_vlan = None
                 self.iface.dot1q_native = False
+                return ""
+            if sub == "switchport":
+                # basic reset
+                if len(parts) >= 4 and parts[2] == 'access' and parts[3] == 'vlan':
+                    self.iface.vlan = 1; return ""
+                if len(parts) >= 3 and parts[2] == 'mode':
+                    self.iface.mode = 'access'; return ""
+                if len(parts) >= 5 and parts[2] == 'trunk' and parts[3] == 'native' and parts[4] == 'vlan':
+                    self.iface.native_vlan = 1; self.iface.vlan = 1; return ""
+                if len(parts) >= 5 and parts[2] == 'trunk' and parts[3] == 'allowed' and parts[4] == 'vlan':
+                    self.iface.allowed_vlans = None; return ""
                 return ""
         if cmd == "switchport":
             return self._switchport(parts)
@@ -1245,7 +1312,26 @@ class CLISession:
             return ""
         if (len(parts) >= 5 and _match(parts[1], "trunk") == "trunk"
                 and _match(parts[2], "native") == "native" and _match(parts[3], "vlan") == "vlan"):
-            self.iface.vlan = int(parts[4])  # native vlan stored in iface.vlan for trunks
+            v = int(parts[4])
+            self.iface.native_vlan = v
+            self.iface.vlan = v  # compat
+            return ""
+        if (len(parts) >= 5 and _match(parts[1], "trunk") == "trunk"
+                and _match(parts[2], "allowed") == "allowed" and _match(parts[3], "vlan") == "vlan"):
+            action = None
+            vals = parts[4]
+            if len(parts) >= 6 and parts[4].lower() in ("add", "remove"):
+                action = parts[4].lower(); vals = parts[5]
+            vids = _expand_vlan_list(vals)
+            if action == "add":
+                cur = set(self.iface.allowed_vlans) if self.iface.allowed_vlans is not None else set()
+                cur.update(vids); self.iface.allowed_vlans = cur
+            elif action == "remove":
+                cur = set(self.iface.allowed_vlans) if self.iface.allowed_vlans is not None else set(range(1, 1006))
+                for v in vids: cur.discard(v)
+                self.iface.allowed_vlans = cur
+            else:
+                self.iface.allowed_vlans = set(vids)
             return ""
         if _match(parts[1], "port-security") == "port-security":
             return self._port_security(parts)
@@ -1506,9 +1592,80 @@ class CLISession:
             return self._show_arp()
         if what.startswith("run"):
             return self._show_run()
+        if what.startswith("start"):
+            cfg = (getattr(self.network, 'startup_configs', {}) or {}).get(self.device.name)
+            if not cfg:
+                return "startup-config is not present"
+            return "\n".join(cfg)
         if what.startswith("ver"):
             return f"NetSim IOS (simulated)\n{self.device.hostname} uptime is 0 minutes"
+        if what.startswith("clock"):
+            return "*00:00:00.000 UTC Mon Mar 1 1993"
+        if what.startswith("access-lists") or what.startswith("access-list"):
+            return self._show_ip_access_lists()
+        if what.startswith("ip") and len(parts) >= 3 and parts[2].startswith("protocol"):
+            return self._show_ip_protocols()
+        if what.startswith("ip") and len(parts) >= 4 and parts[2].startswith("nat") and parts[3].startswith("stat"):
+            return self._show_ip_nat_statistics()
+        if what.startswith("ip") and len(parts) >= 4 and parts[2].startswith("ospf") and parts[3].startswith("data"):
+            return "OSPF Router with ID (process)\n\n                Router Link States (Area 0)\n\n  (simulated - LSDB summary unavailable in this build)"
+        if what.startswith("ip") and len(parts) >= 4 and parts[2].startswith("eigrp") and parts[3].startswith("top"):
+            return "EIGRP-IPv4 Topology Table (simulated)\n(use show ip route eigrp for installed routes)"
+        if what.startswith("interfaces") and len(parts) >= 3 and parts[2].startswith("trunk"):
+            return self._show_interfaces_trunk()
+        if what.startswith("interfaces") or what.startswith("interface"):
+            return self._show_interfaces()
         return "% Invalid input - type show ? for a list of options"
+
+    def _show_ip_protocols(self):
+        if not isinstance(self.device, Router):
+            return "% Not a router"
+        lines = []
+        if self.device.ospf_pid is not None:
+            lines.append(f"Routing Protocol is \"ospf {self.device.ospf_pid}\"")
+            lines.append("  Routing Information Sources:")
+        if getattr(self.device,'rip_enabled',False):
+            lines.append("Routing Protocol is \"rip\"")
+        if getattr(self.device,'eigrp_asn',None) is not None:
+            lines.append(f"Routing Protocol is \"eigrp {self.device.eigrp_asn}\"")
+        if getattr(self.device,'bgp_asn',None) is not None:
+            lines.append(f"Routing Protocol is \"bgp {self.device.bgp_asn}\"")
+        if self.device.static_routes:
+            lines.append("Routing Protocol is \"static\"")
+        return "\n".join(lines) if lines else "% No routing protocols configured"
+
+    def _show_ip_nat_statistics(self):
+        if not isinstance(self.device, Router):
+            return "% Not a router"
+        total = len(getattr(self.device,'nat_translations',[]))
+        statics = len(getattr(self.device,'nat_static',[]))
+        dyn = len(getattr(self.device,'nat_dynamic',[]))
+        return f"Total active translations: {total}\nStatic translations: {statics}\nDynamic rules: {dyn}\nInside interfaces: {[i.name for i in self.device.interfaces.values() if i.nat_role=='inside']}\nOutside interfaces: {[i.name for i in self.device.interfaces.values() if i.nat_role=='outside']}"
+
+    def _show_interfaces(self):
+        out = []
+        for i in self.device.interfaces.values():
+            status = "up" if i.is_up else "down"
+            admin = "up" if i.enabled else "administratively down"
+            out.append(f"{i.name} is {admin}, line protocol is {status}")
+            if i.description:
+                out.append(f"  Description: {i.description}")
+            out.append(f"  Hardware is Ethernet, address is {i.mac}")
+            if i.ip:
+                mask = str(ipaddress.IPv4Network(f"0.0.0.0/{i.prefix}").netmask)
+                out.append(f"  Internet address is {i.ip}/{i.prefix} ({mask})")
+            if i.speed: out.append(f"  Speed: {i.speed}")
+            if i.duplex: out.append(f"  Duplex: {i.duplex}")
+        return "\n".join(out) if out else "% No interfaces"
+
+    def _show_interfaces_trunk(self):
+        if not isinstance(self.device, Switch):
+            return "% Not a switch"
+        rows = ["Port        Mode         Encapsulation  Status        Native vlan"]
+        for i in self.device.interfaces.values():
+            if getattr(i,'mode',None) == 'trunk':
+                rows.append(f"{i.name:<12}{'on':<13}{'802.1q':<15}{'trunking':<14}{getattr(i,'native_vlan',1)}")
+        return "\n".join(rows) if len(rows)>1 else "% No trunk ports"
 
     def _show_ip_int_brief(self):
         rows = ["Interface              IP-Address      Status    Protocol"]
@@ -1900,8 +2057,19 @@ class CLISession:
         return "\n".join(rows) if len(rows) > 1 else "% ARP cache empty"
 
     def _show_run(self):
-        lines = [f"hostname {self.device.hostname}", "!"]
+        lines = []
         dev = self.device
+        if getattr(dev, 'service_password_encryption', False):
+            lines.append("service password-encryption")
+        lines.append(f"hostname {dev.hostname}")
+        if getattr(dev, 'enable_secret', None):
+            lines.append(f"enable secret {dev.enable_secret}")
+        if getattr(dev, 'enable_password', None):
+            lines.append(f"enable password {dev.enable_password}")
+        if getattr(dev, 'banner_motd', None):
+            lines.append(f"banner motd {dev.banner_motd}")
+        if isinstance(dev, Router) and getattr(dev, 'ip_routing', True) is False:
+            lines.append("no ip routing")
         if isinstance(dev, Switch) and dev.stp_mode == "rapid-pvst":
             lines.append("spanning-tree mode rapid-pvst")
         if isinstance(dev, Switch) and dev.bridge_priority != 32768:
@@ -1917,16 +2085,29 @@ class CLISession:
                 lines.append("!")
         for i in dev.interfaces.values():
             lines.append(f"interface {i.name}")
+            if getattr(i, "description", None):
+                lines.append(f" description {i.description}")
             if getattr(i, "parent", None) is not None and i.dot1q_vlan is not None:
                 native = " native" if i.dot1q_native else ""
                 lines.append(f" encapsulation dot1Q {i.dot1q_vlan}{native}")
             if isinstance(dev, Switch):
                 if i.mode == "trunk":
                     lines.append(" switchport mode trunk")
+                    native_vlan = getattr(i, 'native_vlan', i.vlan)
+                    if native_vlan != 1:
+                        lines.append(f" switchport trunk native vlan {native_vlan}")
+                    allowed = getattr(i, 'allowed_vlans', None)
+                    if allowed is not None:
+                        vids = ",".join(str(v) for v in sorted(allowed))
+                        lines.append(f" switchport trunk allowed vlan {vids}")
                 elif i.vlan != 1:
                     lines.append(f" switchport access vlan {i.vlan}")
             if i.clock_rate:
                 lines.append(f" clock rate {i.clock_rate}")
+            if getattr(i, 'speed', None):
+                lines.append(f" speed {i.speed}")
+            if getattr(i, 'duplex', None):
+                lines.append(f" duplex {i.duplex}")
             if isinstance(dev, Host) and getattr(dev, "dhcp_enabled", False):
                 lines.append(" ip address dhcp")
             elif i.ip:
@@ -1981,7 +2162,17 @@ class CLISession:
         """Replayable CLI command list (drives lab apply / export)."""
         cmds = ["enable", "configure terminal"]
         dev = self.device
+        if getattr(dev, 'service_password_encryption', False):
+            cmds.append("service password-encryption")
         cmds.append(f"hostname {dev.hostname}")
+        if getattr(dev, 'enable_secret', None):
+            cmds.append(f"enable secret {dev.enable_secret}")
+        if getattr(dev, 'enable_password', None):
+            cmds.append(f"enable password {dev.enable_password}")
+        if getattr(dev, 'banner_motd', None):
+            cmds.append(f"banner motd {dev.banner_motd}")
+        if isinstance(dev, Router) and getattr(dev, 'ip_routing', True) is False:
+            cmds.append("no ip routing")
         if isinstance(dev, Switch) and dev.stp_mode == "rapid-pvst":
             cmds.append("spanning-tree mode rapid-pvst")
         if isinstance(dev, Switch) and dev.bridge_priority != 32768:
@@ -1997,16 +2188,29 @@ class CLISession:
                 cmds.append("exit")
         for i in dev.interfaces.values():
             cmds.append(f"interface {i.name}")
+            if getattr(i, "description", None):
+                cmds.append(f"description {i.description}")
             if getattr(i, "parent", None) is not None and i.dot1q_vlan is not None:
                 native = " native" if i.dot1q_native else ""
                 cmds.append(f"encapsulation dot1Q {i.dot1q_vlan}{native}")
             if isinstance(dev, Switch):
                 if i.mode == "trunk":
                     cmds.append("switchport mode trunk")
+                    native_vlan = getattr(i, 'native_vlan', i.vlan)
+                    if native_vlan != 1:
+                        cmds.append(f"switchport trunk native vlan {native_vlan}")
+                    allowed = getattr(i, 'allowed_vlans', None)
+                    if allowed is not None:
+                        vids = ",".join(str(v) for v in sorted(allowed))
+                        cmds.append(f"switchport trunk allowed vlan {vids}")
                 elif i.vlan != 1:
                     cmds.append(f"switchport access vlan {i.vlan}")
             if i.clock_rate:
                 cmds.append(f"clock rate {i.clock_rate}")
+            if getattr(i, 'speed', None):
+                cmds.append(f"speed {i.speed}")
+            if getattr(i, 'duplex', None):
+                cmds.append(f"duplex {i.duplex}")
             if isinstance(dev, Host) and getattr(dev, "dhcp_enabled", False):
                 cmds.append("ip address dhcp")
             elif i.ip:

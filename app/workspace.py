@@ -16,6 +16,7 @@ class Workspace:
         self.sessions: Dict[str, CLISession] = {}
         self.positions: Dict[str, dict] = {}
         self.baseline: Dict[str, list] | None = None  # automation config snapshot
+        self.startup_configs: Dict[str, list] = {}
         self.lock = threading.RLock()
 
     def session(self, device_name: str) -> CLISession:
@@ -208,6 +209,7 @@ class Workspace:
             "positions": self.positions,
             "baseline": self.baseline,
             "capture": capture_to_dict(self.net.last_capture),
+            "startup_configs": getattr(self.net, 'startup_configs', self.startup_configs),
             "sessions": {
                 name: sess.export_state()
                 for name, sess in self.sessions.items()
@@ -225,6 +227,11 @@ class Workspace:
         self.apply_lab(spec)
         self.positions.update(positions)
         self.baseline = snap.get("baseline")
+        self.startup_configs = snap.get("startup_configs") or {}
+        try:
+            self.net.startup_configs = self.startup_configs
+        except Exception:
+            pass
         # restore CLI session UI state (mode/prompt context/history metadata)
         for name, sstate in (snap.get("sessions") or {}).items():
             if name not in self.net.devices:

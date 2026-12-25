@@ -44,7 +44,9 @@ class Interface:
     ipv6_prefix: Optional[int] = None
     enabled: bool = False  # interfaces start administratively down (Cisco default)
     mode: str = "access"  # access | trunk (switch ports)
-    vlan: int = 1  # access vlan (or native vlan on a trunk)
+    vlan: int = 1  # access vlan
+    native_vlan: int = 1
+    allowed_vlans: Optional[set] = None  # None means all
     stp_state: str = "forwarding"  # forwarding | blocking (switch ports)
     ospf_area: Optional[int] = None  # area this interface participates in, if any
     acl_in: Optional[str] = None  # inbound access-group (acl name/number)
@@ -73,6 +75,9 @@ class Interface:
     dot1q_vlan: Optional[int] = None  # 802.1Q VLAN tag (None when not yet set)
     dot1q_native: bool = False  # treat untagged frames on the parent as this VLAN
     clock_rate: Optional[int] = None  # serial interface clock rate (bps)
+    description: Optional[str] = None
+    speed: Optional[str] = None
+    duplex: Optional[str] = None
     link: Optional["Link"] = field(default=None, repr=False)
     device: Optional["Device"] = field(default=None, repr=False)
 

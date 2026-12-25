@@ -65,6 +65,7 @@ class Network:
         self.devices: Dict[str, Device] = {}
         self.links: List[Link] = []
         self.last_capture: List[CaptureEntry] = []  # frames from the most recent run (for pcap export)
+        self.startup_configs: Dict[str, list] = {}
 
     # ------------------------------------------------------------------ build
     def add_host(self, name: str) -> Host:
@@ -613,7 +614,11 @@ class Network:
         # to the native VLAN for untagged frames); an access port uses its own
         # access VLAN.
         if iface.mode == "trunk":
-            vlan = frame.vlan if frame.vlan is not None else iface.vlan
+            native = getattr(iface, 'native_vlan', getattr(iface, 'vlan', 1))
+            vlan = frame.vlan if frame.vlan is not None else native
+            allowed = getattr(iface, 'allowed_vlans', None)
+            if allowed is not None and vlan not in allowed and vlan != native:
+                return
         else:
             vlan = iface.vlan
         # DHCP snooping / DAI / IP source guard happen before forwarding.
@@ -626,7 +631,11 @@ class Network:
             if port is iface or not port.forwarding:
                 return False
             if port.mode == "trunk":
-                return True  # trunk carries all VLANs (simplified)
+                allowed = getattr(port, 'allowed_vlans', None)
+                native = getattr(port, 'native_vlan', getattr(port, 'vlan', 1))
+                if allowed is None:
+                    return True
+                return vlan in allowed or vlan == native
             return port.vlan == vlan
 
         def collapse(ports: List[Interface]) -> List[Interface]:
@@ -654,7 +663,12 @@ class Network:
         for port in egress:
             out = copy.copy(frame)
             # Tag on egress trunk ports, strip the tag on access ports.
-            out.vlan = vlan if port.mode == "trunk" else None
+            # Native VLAN is sent untagged on trunk (Cisco default behavior).
+            if port.mode == "trunk":
+                native = getattr(port, 'native_vlan', getattr(port, 'vlan', 1))
+                out.vlan = None if vlan == native else vlan
+            else:
+                out.vlan = None
             self._transmit(port, out, capture, queue, ctx)
 
     def _snoop_inspect(self, sw: Switch, iface: Interface, frame: Frame, vlan: int) -> bool:
