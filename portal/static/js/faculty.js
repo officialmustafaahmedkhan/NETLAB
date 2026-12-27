@@ -1,4 +1,4 @@
-﻿import {
+import {
   api, me, requireRole, shell, activeSection, kpis, table, badge, section,
   toast, modal, confirmBox, $, $$, esc, fmt, barChart,
 } from './portal.js?v=qa2';
@@ -69,7 +69,7 @@ async function render() {
   document.getElementById('topTitle').textContent = titles[id][0];
   document.querySelector('.page-head h1').textContent = titles[id][0];
   document.querySelector('.page-head p').textContent = titles[id][1];
-  root.innerHTML = '<div class="muted">Loadingâ€¦</div>';
+  root.innerHTML = '<div class="muted">Loading…</div>';
   try {
     await ({ overview: renderOverview, courses: renderCourses, enrollments: renderEnrollments,
       create: renderWizard, schedule: renderSchedule, monitor: renderMonitor,
@@ -112,7 +112,7 @@ async function renderCourses() {
 async function renderEnrollments() {
   const { students } = await api('/portal/api/faculty/students');
   root.innerHTML = section('Eligible students', table(['Student ID', 'Name', 'Username', 'Batch', 'Courses'],
-    students.map((s) => [esc(s.userId), esc(s.displayName), esc(s.username), esc(s.batch || 'â€”'),
+    students.map((s) => [esc(s.userId), esc(s.displayName), esc(s.username), esc(s.batch || '—'),
       esc((s.courses || []).length)]), 'No students enrolled.'));
 }
 
@@ -143,11 +143,12 @@ async function renderMonitor() {
 
 async function renderSubmissions() {
   const { exams: rows } = await api('/portal/api/faculty/exams');
-  let all = [];
+  let all = [], pending = 0;
   for (const e of rows) {
     try {
       const d = await api(`/portal/api/faculty/exams/${e.examId}/submissions`);
       all.push(...d.submissions.map((s) => ({ ...s, examTitle: e.title })));
+      pending += d.pendingFinalization || 0;
     } catch (_) { /* unpublished exams have no evidence */ }
   }
   root.innerHTML = section('Finalized question submissions', table(['Student', 'Exam', 'Question', 'Version', 'Submitted', 'Evidence'],
@@ -155,9 +156,10 @@ async function renderSubmissions() {
       `v${esc(s.version)}`, fmt.time(s.submittedAt),
       `<button class="btn btn-sm" data-evidence="${esc(s.examId)}|${esc(s.studentId)}|${esc(s.questionId)}">Inspect</button>`]),
     'No finalized submissions yet.'));
+  if (pending) toast(`${pending} expired session(s) are still being submitted. Open this page again to load them.`);
   $$('[data-evidence]').forEach((b) => b.onclick = () => {
     const [examId, studentId, questionId] = b.dataset.evidence.split('|');
-    modal('Evidence record', `<div id="evBody" class="muted">Loadingâ€¦</div>
+    modal('Evidence record', `<div id="evBody" class="muted">Loading…</div>
       <div class="toolbar" style="margin-top:14px">
         <button class="btn btn-sm" data-kind="pdf">PDF</button>
         <button class="btn btn-sm" data-kind="screenshot">Screenshot</button>
@@ -200,7 +202,7 @@ async function renderEvaluation() {
         const key = `${s.studentId}|${s.questionId}`;
         const ev = byKey[key] || {};
         return [esc(s.studentName || s.studentId), esc(s.questionTitle || s.questionId),
-          `${esc(ev.marksAwarded ?? 0)} / ${esc(s.points ?? 'â€”')}`, esc(ev.comments || ''),
+          `${esc(ev.marksAwarded ?? 0)} / ${esc(s.points ?? '—')}`, esc(ev.comments || ''),
           badge(ev.published ? 'Published' : 'Draft', ev.published ? 'success' : ''),
           `<button class="btn btn-sm btn-primary" data-grade="${key}">Grade</button>`];
       }), 'No finalized submissions to grade.');
@@ -251,8 +253,8 @@ async function renderWizard() {
   const stepNames = ['General', 'Assignment', 'Questions', 'Simulator', 'Security', 'Review'];
   root.innerHTML = `<div class="wizard">
     <div class="steps">${stepNames.map((s, i) => `<div class="step ${wizard.step === i + 1 ? 'active' : ''} ${wizard.step > i + 1 ? 'done' : ''}">
-      <span class="num">${wizard.step > i + 1 ? 'âœ“' : i + 1}</span><span>${s}</span></div>`).join('')}</div>
-    <div class="card"><div class="card-head"><h2>Step ${wizard.step} of 6 Â· ${stepNames[wizard.step - 1]}</h2>
+      <span class="num">${wizard.step > i + 1 ? '✓' : i + 1}</span><span>${s}</span></div>`).join('')}</div>
+    <div class="card"><div class="card-head"><h2>Step ${wizard.step} of 6 · ${stepNames[wizard.step - 1]}</h2>
       <span class="muted mono">${esc(wizard.draft.examId)}</span></div>
       <div class="card-body" id="wizBody"></div></div>
   </div>`;
@@ -298,6 +300,16 @@ function stepGeneral() {
   }), false);
 }
 
+// The form has no time zone, so send the exact instants in the faculty member's own.
+function examWindow(d) {
+  if (!d.examDate) return { startsAt: '', endsAt: '' };
+  const at = (time) => new Date(`${d.examDate}T${time}`);
+  const start = at(d.startTime || '00:00');
+  const end = at(d.endTime || '23:59');
+  if (end <= start) end.setDate(end.getDate() + 1);
+  return { startsAt: start.toISOString(), endsAt: end.toISOString() };
+}
+
 async function stepAssignment() {
   const [courses, students] = await Promise.all([
     api('/portal/api/faculty/courses'), api('/portal/api/faculty/students')]);
@@ -307,9 +319,9 @@ async function stepAssignment() {
       ${['course', 'individual', 'batch', 'all'].map((m) => `<option value="${m}" ${d.assignment.mode === m ? 'selected' : ''}>${m}</option>`).join('')}
     </select></div>
     <div class="field"><label>Courses</label><select id="a_courses" multiple size="5">${courses.courses.map((c) =>
-      `<option value="${esc(c.courseId)}" ${(d.assignment.courseIds || []).includes(c.courseId) ? 'selected' : ''}>${esc(c.code)} Â· ${esc(c.name)}</option>`).join('')}</select></div>
+      `<option value="${esc(c.courseId)}" ${(d.assignment.courseIds || []).includes(c.courseId) ? 'selected' : ''}>${esc(c.code)} · ${esc(c.name)}</option>`).join('')}</select></div>
     <div class="field"><label>Individual students</label><select id="a_students" multiple size="6">${students.students.map((s) =>
-      `<option value="${esc(s.userId)}" ${(d.assignment.studentIds || []).includes(s.userId) ? 'selected' : ''}>${esc(s.displayName)} Â· ${esc(s.userId)}</option>`).join('')}</select></div>
+      `<option value="${esc(s.userId)}" ${(d.assignment.studentIds || []).includes(s.userId) ? 'selected' : ''}>${esc(s.displayName)} · ${esc(s.userId)}</option>`).join('')}</select></div>
     <div class="row"><div class="field"><label>Batches (comma separated)</label><input id="a_batches" value="${esc((d.assignment.batches || []).join(', '))}"></div>
       <div class="field"><label>Maximum attempts</label><input id="a_attempts" type="number" min="1" value="${esc(d.assignment.maxAttempts || 1)}"></div></div>
     <p class="muted">Student-specific variants can be added after publishing by editing the exam definition through the API; each variant keeps its own immutable evidence.</p>`;
@@ -425,8 +437,8 @@ function stepReview() {
   $('#wizBody').innerHTML = `
     <div class="grid cols-3">
       ${section('General', `<p><b>${esc(d.title)}</b></p><p class="muted">${esc(d.description)}</p>
-        <p>${fmt.date(d.examDate)} Â· ${esc(d.startTime)}â€“${esc(d.endTime)} Â· ${d.durationMinutes} min</p>`)}
-      ${section('Assignment', `<p>${esc(d.assignment.mode)}</p><p class="muted">${d.assignment.studentIds.length} students Â· ${d.assignment.courseIds.length} courses</p>`)}
+        <p>${fmt.date(d.examDate)} · ${esc(d.startTime)}–${esc(d.endTime)} · ${d.durationMinutes} min</p>`)}
+      ${section('Assignment', `<p>${esc(d.assignment.mode)}</p><p class="muted">${d.assignment.studentIds.length} students · ${d.assignment.courseIds.length} courses</p>`)}
       ${section('Questions', `<p><b>${d.questions.length}</b> practical questions</p>
         <p class="muted">${d.questions.map((q) => esc(q.title)).join(', ')}</p>`)}
     </div>
@@ -445,7 +457,7 @@ function stepReview() {
   const save = async (status) => {
     try {
       await api('/portal/api/faculty/exams', { method: 'POST',
-        body: { ...d, status, allowUpdate: true } });
+        body: { ...d, ...examWindow(d), status, allowUpdate: true } });
       toast(`Examination ${status}`); location.hash = 'schedule';
     } catch (err) { toast(err.message, true); }
   };

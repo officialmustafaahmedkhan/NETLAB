@@ -9,6 +9,12 @@
     // One workspace per browser tab/session. This avoids stale cross-session device IDs on serverless.
     try {
       let id = sessionStorage.getItem("netsim-wid");
+      // An examination workspace belongs to the portal frame only. Opening the
+      // simulator on its own in the same tab must start a normal lab.
+      if (id && id.startsWith("portal-") && !new URLSearchParams(location.search).has("portal")) {
+        id = "";
+        sessionStorage.removeItem("netlab-exam-token");
+      }
       if (!id) {
         id = "w-" + Math.random().toString(36).slice(2, 10);
         sessionStorage.setItem("netsim-wid", id);

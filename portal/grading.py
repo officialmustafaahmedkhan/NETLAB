@@ -58,6 +58,40 @@ def evaluation(exam_id: str, student_id: str, question_id: str) -> dict[str, Any
     return repo.get("evaluation", _eval_id(exam_id, student_id, question_id))
 
 
+def student_summary(exam_id: str, student_id: str) -> dict[str, Any]:
+    """Results as the student may see them: published marks only."""
+    full = summary(exam_id, student_id)
+    rows = [{k: e.get(k) for k in ("examId", "questionId", "marksAwarded", "maximumMarks",
+                                   "comments", "gradedAt", "published")}
+            for e in full["evaluations"] if e.get("published")]
+    awarded = sum(float(e.get("marksAwarded") or 0) for e in rows)
+    maximum = sum(int(e.get("maximumMarks") or 0) for e in rows)
+    return {
+        "evaluations": rows,
+        "marksAwarded": awarded,
+        "maximumMarks": maximum,
+        "percentage": round(100 * awarded / maximum, 2) if maximum else 0,
+        "published": full["published"],
+    }
+
+
+def published_results(student_id: str) -> dict[str, dict[str, float]]:
+    """Marks per exam whose results are fully published, read in one pass."""
+    totals: dict[str, dict[str, float]] = {}
+    hidden = set()
+    for e in repo.all("evaluation"):
+        if str(e.get("studentId")) != student_id:
+            continue
+        exam_id = str(e.get("examId"))
+        if not e.get("published"):
+            hidden.add(exam_id)
+            continue
+        row = totals.setdefault(exam_id, {"marksAwarded": 0.0, "maximumMarks": 0})
+        row["marksAwarded"] += float(e.get("marksAwarded") or 0)
+        row["maximumMarks"] += int(e.get("maximumMarks") or 0)
+    return {k: v for k, v in totals.items() if k not in hidden}
+
+
 def summary(exam_id: str, student_id: str) -> dict[str, Any]:
     rows = [
         e for e in repo.all("evaluation")

@@ -1,4 +1,4 @@
-﻿import { api, me, requireRole, esc, fmt, toast, $ } from './portal.js?v=qa2';
+import { api, me, requireRole, esc, fmt, toast, $ } from './portal.js?v=qa2';
 
 const I = window.NETLAB_ICON;
 const examId = new URLSearchParams(location.search).get('exam') || '';
@@ -87,14 +87,14 @@ function buildShell() {
           <div><div class="brand-name">NETLAB</div><div class="brand-sub">Command Center</div></div></div>
         <div class="cc-meta">
           <div><b>${esc(state.exam.title)}</b>${esc(state.exam.examId)}</div>
-          <div>Course<b>${esc(state.exam.courseId || 'â€”')}</b></div>
-          <div>Faculty<b>${esc(state.exam.facultyName || 'â€”')}</b></div>
+          <div>Course<b>${esc(state.exam.courseId || '—')}</b></div>
+          <div>Faculty<b>${esc(state.exam.facultyName || '—')}</b></div>
           <div>Total students<b id="ccTotal">0</b></div>
           <div>Active sessions<b id="ccActive">0</b></div>
           <div>Submitted<b id="ccSubmitted">0</b></div>
-          <div>Remaining<b id="ccRemaining">â€”</b></div>
+          <div>Remaining<b id="ccRemaining">—</b></div>
         </div>
-        <div class="cc-live"><span class="dot" id="ccDot"></span><span id="ccConn">connectingâ€¦</span></div>
+        <div class="cc-live"><span class="dot" id="ccDot"></span><span id="ccConn">connecting…</span></div>
         <button class="icon-btn" id="ccLogout" title="Sign out">${I('logout', 16)}</button>
       </header>
       <div class="cc-main">
@@ -103,7 +103,7 @@ function buildShell() {
             <button class="icon-btn" data-view="list" style="padding:4px">${I('log', 13)}</button>
             <button class="icon-btn" data-view="grid" style="padding:4px">${I('grid', 13)}</button>
           </span></div>
-          <div style="padding:8px 9px 0"><input id="ccSearch" placeholder="Find studentâ€¦"></div>
+          <div style="padding:8px 9px 0"><input id="ccSearch" placeholder="Find student…"></div>
           <div class="cc-scroll" id="ccStudents"></div>
           <div class="cc-panel-head" style="border-top:1px solid #1d2b42;border-bottom:0"><span id="ccPageInfo"></span><span>
             <button class="icon-btn" id="ccPrev" style="padding:4px">${I('arrowLeft', 13)}</button>
@@ -112,13 +112,13 @@ function buildShell() {
         </aside>
         <section class="cc-canvas" id="ccCanvas">
           <div class="cc-tools">
-            <button id="ccZoomIn">+</button><button id="ccZoomOut">âˆ’</button><button id="ccFit">Fit</button>
+            <button id="ccZoomIn">+</button><button id="ccZoomOut">−</button><button id="ccFit">Fit</button>
           </div>
           <div id="ccTopology"></div>
           <div id="ccDeviceDetail" class="cc-node hidden" style="left:14px;bottom:14px;transform:none;max-width:320px"></div>
         </section>
         <aside class="cc-panel">
-          <div class="cc-panel-head"><span>Terminal monitor Â· read only</span><span id="ccTerminalMeta"></span></div>
+          <div class="cc-panel-head"><span>Terminal monitor · read only</span><span id="ccTerminalMeta"></span></div>
           <div id="ccStudentInfo" style="padding:10px 12px;border-bottom:1px solid #1d2b42;color:#8ea4c0;font-size:10.5px"></div>
           <div class="terminal"><div class="device-tabs" id="ccTabs"></div><div class="term-body" id="ccTerm"></div></div>
         </aside>
@@ -214,9 +214,9 @@ function renderHeader() {
     const left = Math.max(0, Math.floor((Math.min(...expiries) - Date.now()) / 1000));
     $('#ccRemaining').textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
   } else {
-    $('#ccRemaining').textContent = 'â€”';
+    $('#ccRemaining').textContent = '—';
   }
-  if (state.lastEventAt) $('#ccConn').textContent = `live Â· ${fmt.time(state.lastEventAt)}`;
+  if (state.lastEventAt) $('#ccConn').textContent = `live · ${fmt.time(state.lastEventAt)}`;
 }
 
 function renderStudentList() {
@@ -241,7 +241,7 @@ function renderStudentList() {
   const pages = Math.max(1, Math.ceil(rows.length / perPage));
   state.page = Math.min(state.page, pages - 1);
   const visible = rows.slice(state.page * perPage, (state.page + 1) * perPage);
-  $('#ccPageInfo').textContent = `${rows.length} students Â· page ${state.page + 1}/${pages}`;
+  $('#ccPageInfo').textContent = `${rows.length} students · page ${state.page + 1}/${pages}`;
   if (!visible.length) { root.innerHTML = '<div class="empty">No matching students.</div>'; return; }
   if (state.view === 'grid') {
     root.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">${visible.map((r) => `
@@ -256,7 +256,7 @@ function renderStudentList() {
         <div style="display:flex;justify-content:space-between;gap:8px"><span class="name">${esc(r.name)}</span>
           <span class="badge ${toneFor(r.status)}">${esc(r.status)}</span></div>
         <div class="meta"><span class="mono">${esc(r.studentId.slice(0, 14))}</span><span>Q${r.currentQuestionIndex + 1}</span></div>
-        <div class="meta"><span>${r.devices} devices Â· ${r.commands} commands</span><span>${r.alerts} alerts</span></div>
+        <div class="meta"><span>${r.devices} devices · ${r.commands} commands</span><span>${r.alerts} alerts</span></div>
         <div class="meta"><span>${r.submitted}/${state.exam.questions.length || 0} submitted</span><span>${fmt.time(r.lastActivityAt)}</span></div>
       </div>`).join('');
   }
@@ -338,7 +338,7 @@ function renderTopology() {
     const b = point(l.destination?.deviceId || l.b?.device || '');
     if (!a || !b) return '';
     const color = l.up ? '#8bf45a' : '#f59e0b';
-    const label = `${esc(l.source?.interfaceId || l.a?.interface || '')} â†’ ${esc(l.destination?.interfaceId || l.b?.interface || '')}`;
+    const label = `${esc(l.source?.interfaceId || l.a?.interface || '')} → ${esc(l.destination?.interfaceId || l.b?.interface || '')}`;
     return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${color}" stroke-width="2" stroke-opacity=".75"/>
       <text x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2 - 5}" fill="#7f96b4" font-size="9" text-anchor="middle">${label}</text>`;
   }).join('');
@@ -346,7 +346,7 @@ function renderTopology() {
     const p = point(d.name);
     const interfaces = Array.isArray(d.interfaces) ? d.interfaces : [];
     const detail = interfaces.slice(0, 2).map((i) =>
-      `${esc(i.name)}${i.ip ? ` ${esc(i.ip)}` : ''}${i.vlan ? ` VLAN${esc(i.vlan)}` : ''}`).join(' Â· ');
+      `${esc(i.name)}${i.ip ? ` ${esc(i.ip)}` : ''}${i.vlan ? ` VLAN${esc(i.vlan)}` : ''}`).join(' · ');
     const up = interfaces.some((i) => i.up);
     const kind = String(d.kind || 'device').toUpperCase();
     return `<g data-device="${esc(d.name)}" transform="translate(${p.x},${p.y})" style="cursor:pointer">
@@ -370,7 +370,7 @@ function renderDeviceDetail() {
   if (!device) { box.classList.add('hidden'); return; }
   box.classList.remove('hidden');
   const ifaces = (device.interfaces || []).map((i) =>
-    `<div><span class="mono">${esc(i.name)}</span> Â· ${esc(i.ip || 'no IP')}${i.vlan ? ` Â· VLAN ${esc(i.vlan)}` : ''} Â· ${i.up ? 'up' : 'down'}</div>`).join('');
+    `<div><span class="mono">${esc(i.name)}</span> · ${esc(i.ip || 'no IP')}${i.vlan ? ` · VLAN ${esc(i.vlan)}` : ''} · ${i.up ? 'up' : 'down'}</div>`).join('');
   box.innerHTML = `<div class="n-name">${esc(device.name)}</div><div class="n-kind">${esc(device.kind || '')} ${esc(device.model || '')}</div>
     <div style="margin-top:6px;color:#91a8c4">${ifaces || 'No interface information.'}</div>`;
 }
@@ -390,9 +390,9 @@ function renderTerminal() {
   $$('[data-device-tab]').forEach((b) => b.onclick = () => { state.device = b.dataset.deviceTab; renderTerminal(); renderTopology(); });
   const session = sessionFor(state.selected);
   $('#ccStudentInfo').innerHTML = session ? `
-    <b style="color:#e4eefb">${esc(monitor?.student?.studentName || state.selected)}</b> Â· ${esc(state.selected)}<br>
-    Course ${esc(state.exam.courseId || 'â€”')} Â· Q${Number(session.currentQuestionIndex || 0) + 1}
-    Â· login ${fmt.time(session.startedAt)} Â· ${esc(session.ip || 'IP withheld')}` : 'No session.';
+    <b style="color:#e4eefb">${esc(monitor?.student?.studentName || state.selected)}</b> · ${esc(state.selected)}<br>
+    Course ${esc(state.exam.courseId || '—')} · Q${Number(session.currentQuestionIndex || 0) + 1}
+    · login ${fmt.time(session.startedAt)} · ${esc(session.ip || 'IP withheld')}` : 'No session.';
   const commands = histories[state.device]?.commands || [];
   if (!commands.length) {
     $('#ccTerm').innerHTML = '<div class="empty">No executed commands are recorded for this device.</div>';
@@ -428,15 +428,15 @@ function renderBottom() {
     const payload = e.payload || {};
     const detail = payload.command || payload.trigger || payload.questionId || payload.deviceId || '';
     return `<div class="cc-event"><span class="t">${fmt.time(e.serverTimestamp)}</span>
-      <b>${esc(e.eventType)}</b> Â· ${esc(e.studentId || 'system')}${e.deviceId ? ` Â· ${esc(e.deviceId)}` : ''}
+      <b>${esc(e.eventType)}</b> · ${esc(e.studentId || 'system')}${e.deviceId ? ` · ${esc(e.deviceId)}` : ''}
       ${detail ? `<div class="term-out">${esc(detail)}</div>` : ''}</div>`;
   }).join('') || '<div class="empty">No recorded events for this filter.</div>';
   const alerts = state.alerts.filter((a) => !state.selected || a.studentId === state.selected);
   $('#ccAlertCount').textContent = `${alerts.length} alerts`;
   $('#ccAlerts').innerHTML = alerts.slice(-80).reverse().map((a) => `
-    <div class="cc-event"><div class="sev-${esc(a.severity)}"><b>${esc(a.severity)}</b> Â· ${esc(a.title)}</div>
+    <div class="cc-event"><div class="sev-${esc(a.severity)}"><b>${esc(a.severity)}</b> · ${esc(a.title)}</div>
       <div class="term-out">${esc(a.detail)}</div>
-      <div class="t">${fmt.time(a.createdAt)} Â· ${esc(a.status)} Â· ${esc(a.studentId)}</div>
+      <div class="t">${fmt.time(a.createdAt)} · ${esc(a.status)} · ${esc(a.studentId)}</div>
       <div class="toolbar" style="margin-top:4px">
         <button class="btn btn-sm" data-alert="${esc(a.alertId)}" data-action="acknowledge">Acknowledge</button>
         <button class="btn btn-sm" data-alert="${esc(a.alertId)}" data-action="false_positive">False positive</button>
@@ -480,7 +480,7 @@ function setLive(live) {
   if (!dot) return;
   dot.style.background = live ? '#8bf45a' : '#f59e0b';
   dot.style.boxShadow = live ? '0 0 10px #8bf45a' : 'none';
-  $('#ccConn').textContent = live ? `live Â· ${state.lastEventAt ? fmt.time(state.lastEventAt) : 'connected'}` : 'stale Â· reconnecting';
+  $('#ccConn').textContent = live ? `live · ${state.lastEventAt ? fmt.time(state.lastEventAt) : 'connected'}` : 'stale · reconnecting';
 }
 
 function startStream() {
