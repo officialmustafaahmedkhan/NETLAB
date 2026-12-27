@@ -17,6 +17,13 @@ class Workspace:
         self.positions: Dict[str, dict] = {}
         self.baseline: Dict[str, list] | None = None  # automation config snapshot
         self.startup_configs: Dict[str, list] = {}
+        # Successful CLI commands, keyed by the device's unique name. Kept
+        # outside the network model so applying an assigned exam topology does
+        # not erase evidence already captured for the current question.
+        self.command_history: Dict[str, list] = {}
+        # Short-lived CLI idempotency cache: retries after a connection loss
+        # return the original result instead of executing the command twice.
+        self.request_cache: Dict[str, dict] = {}
         self.lock = threading.RLock()
 
     def session(self, device_name: str) -> CLISession:
@@ -210,6 +217,8 @@ class Workspace:
             "baseline": self.baseline,
             "capture": capture_to_dict(self.net.last_capture),
             "startup_configs": getattr(self.net, 'startup_configs', self.startup_configs),
+            "command_history": self.command_history,
+            "request_cache": self.request_cache,
             "sessions": {
                 name: sess.export_state()
                 for name, sess in self.sessions.items()
@@ -232,6 +241,10 @@ class Workspace:
             self.net.startup_configs = self.startup_configs
         except Exception:
             pass
+        history = snap.get("command_history")
+        self.command_history = history if isinstance(history, dict) else {}
+        cache = snap.get("request_cache")
+        self.request_cache = cache if isinstance(cache, dict) else {}
         # restore CLI session UI state (mode/prompt context/history metadata)
         for name, sstate in (snap.get("sessions") or {}).items():
             if name not in self.net.devices:

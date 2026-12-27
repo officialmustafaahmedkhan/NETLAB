@@ -16,8 +16,14 @@ from .engine import cables as cable_engine
 from .catalog import loader as catalog_loader
 from .catalog import modules as catalog_modules
 from .catalog import hardware as catalog_hardware
+from .exam import api as exam_api
+from .exam.evidence import record_command
+from .exam.store import ExamError
 from .storage import StorageUnavailable
 from .workspace import WorkspaceStore
+from portal import api as portal_api
+from portal import security as portal_security
+from shared import config
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 
@@ -36,6 +42,11 @@ _READ_ONLY_POST = (
     "/api/wireless/scan",
     "/api/wan/",
 )
+
+
+@app.exception_handler(ExamError)
+async def exam_error_handler(request: Request, exc: ExamError):
+    return JSONResponse(status_code=exc.status, content={"detail": exc.detail})
 
 
 @app.exception_handler(StorageUnavailable)
@@ -722,18 +733,70 @@ def sim_service_action(body: dict, x_workspace: str | None = Header(default=None
 
 
 @app.post("/api/cli")
-def run_cli(request: Request, body: CliIn, x_workspace: str | None = Header(default=None)):
+def run_cli(request: Request, body: CliIn, x_workspace: str | None = Header(default=None),
+            x_netlab_exam_token: str | None = Header(default=None),
+            x_request_id: str | None = Header(default=None)):
     w = ws(x_workspace)
     with w.lock:
         if body.device not in w.net.devices:
             raise HTTPException(404, "no such device")
+        # Idempotency: a retry after a dropped response must not execute the
+        # configuration command twice (or duplicate its evidence entry).
+        if x_request_id:
+            cached = w.request_cache.get(x_request_id)
+            if cached and cached.get("device") == body.device and cached.get("command") == body.command:
+                return {"output": cached["output"], "prompt": cached["prompt"], "cached": True}
         sess = w.session(body.device)
         output = sess.execute(body.command)
-        # 'show' and help are pure reads. Skipping the state write avoids a
-        # revision bump, which would force every other serverless instance to
-        # rebuild the whole topology on the next GET.
+        entry = record_command(
+            exam_api.repo, w,
+            device_name=body.device, command=body.command, output=output,
+            prompt=sess.prompt, request_id=x_request_id, source="cli",
+            session_token=x_netlab_exam_token,
+        )
+        # Feed the portal live command center from the real CLI execution path.
+        # A portal failure must never break the simulator console.
+        if entry and x_netlab_exam_token:
+            try:
+                from portal import events as portal_events
+                from portal import exams as portal_exams
+
+                legacy_session = exam_api.repo.get_session(x_netlab_exam_token)
+                if legacy_session:
+                    exam_row = portal_exams.repo.get("exam", str(legacy_session["examId"])) or {}
+                    qid = portal_exams.exam_question_id(
+                        exam_row, int(legacy_session.get("currentIndex", 0)))
+                    portal_events.record_event(
+                        "DEVICE_COMMAND_EXECUTED",
+                        exam_id=str(legacy_session["examId"]),
+                        student_id=str(legacy_session["studentId"]),
+                        question_id=qid,
+                        device_id=body.device,
+                        event_id=x_request_id,
+                        payload={
+                            "command": body.command,
+                            "success": True,
+                            "output": output[:4000],
+                            "prompt": sess.prompt,
+                            "privileged": str(sess.prompt).endswith("#"),
+                            "permitted": True,
+                        },
+                        source="cli",
+                    )
+            except Exception:
+                pass
+        if x_request_id:
+            w.request_cache[x_request_id] = {
+                "device": body.device, "command": body.command,
+                "output": output, "prompt": sess.prompt,
+            }
+            if len(w.request_cache) > 250:
+                for old in list(w.request_cache)[:50]:
+                    w.request_cache.pop(old, None)
+        # Pure reads/help that produced no evidence can skip the state write;
+        # anything logged must be persisted so it survives a refresh.
         head = body.command.strip().split()[:1]
-        if head and head[0].lower() in ("show", "?"):
+        if entry is None and head and head[0].lower() in ("show", "?"):
             request.state.skip_persistence = True
         return {"output": output, "prompt": sess.prompt}
 
@@ -869,15 +932,26 @@ def grade_lab(body: GradeIn, x_workspace: str | None = Header(default=None)):
         return labs.grade_lab(w.net, body.checks)
 
 
-def _run_config(w, device: str, lines: list) -> dict:
-    """netmiko-style: enter config mode, run lines, leave. Returns per-line output."""
+def _run_config(w, device: str, lines: list, *, session_token: str | None = None,
+                request_id: str | None = None) -> dict:
+    """netmiko-style: enter config mode, run lines, leave. Returns per-line output.
+
+    Config pushed through automation is evidence too: each line is recorded by
+    the same logger used by the interactive CLI.
+    """
     if device not in w.net.devices:
         raise HTTPException(404, "no such device")
     sess = w.session(device)
     outputs = []
     errors = []
-    for cmd in ["enable", "configure terminal", *lines, "end"]:
+    for i, cmd in enumerate(["enable", "configure terminal", *lines, "end"]):
         out = sess.execute(cmd)
+        record_command(
+            exam_api.repo, w, device_name=device, command=cmd, output=out,
+            prompt=sess.prompt,
+            request_id=f"{request_id}:{i}" if request_id else None,
+            source="automation", session_token=session_token,
+        )
         if cmd not in ("enable", "configure terminal", "end"):
             outputs.append({"command": cmd, "output": out})
             if out.startswith("%"):
@@ -886,10 +960,13 @@ def _run_config(w, device: str, lines: list) -> dict:
 
 
 @app.post("/api/automation/push")
-def automation_push(body: PushIn, x_workspace: str | None = Header(default=None)):
+def automation_push(body: PushIn, x_workspace: str | None = Header(default=None),
+                    x_netlab_exam_token: str | None = Header(default=None),
+                    x_request_id: str | None = Header(default=None)):
     w = ws(x_workspace)
     with w.lock:
-        return _run_config(w, body.device, list(body.config))
+        return _run_config(w, body.device, list(body.config),
+                           session_token=x_netlab_exam_token, request_id=x_request_id)
 
 
 @app.get("/api/automation/intent/{device}")
@@ -903,25 +980,31 @@ def automation_get_intent(device: str, x_workspace: str | None = Header(default=
 
 
 @app.post("/api/automation/intent")
-def automation_apply_intent(body: IntentIn, x_workspace: str | None = Header(default=None)):
+def automation_apply_intent(body: IntentIn, x_workspace: str | None = Header(default=None),
+                            x_netlab_exam_token: str | None = Header(default=None),
+                            x_request_id: str | None = Header(default=None)):
     w = ws(x_workspace)
     with w.lock:
         lines = automation.intent_to_cli(body.intent)
-        result = _run_config(w, body.device, lines)
+        result = _run_config(w, body.device, lines,
+                             session_token=x_netlab_exam_token, request_id=x_request_id)
         result["generated_cli"] = lines
         result["intent"] = automation.device_intent(w.net.devices[body.device])
         return result
 
 
 @app.post("/api/automation/render")
-def automation_render(body: RenderIn, x_workspace: str | None = Header(default=None)):
+def automation_render(body: RenderIn, x_workspace: str | None = Header(default=None),
+                      x_netlab_exam_token: str | None = Header(default=None),
+                      x_request_id: str | None = Header(default=None)):
     rendered = automation.render_template(body.template, body.variables)
     lines = [ln for ln in (line.rstrip() for line in rendered.splitlines()) if ln]
     out = {"rendered": rendered, "lines": lines}
     if body.push and body.device:
         w = ws(x_workspace)
         with w.lock:
-            out["result"] = _run_config(w, body.device, lines)
+            out["result"] = _run_config(w, body.device, lines,
+                                        session_token=x_netlab_exam_token, request_id=x_request_id)
     return out
 
 
@@ -1116,6 +1199,14 @@ def wan_sr(body: SrIn):
         return wan.sr_resolve(body.sid_list, body.node_sids)
     except (KeyError, ValueError) as exc:
         raise HTTPException(400, str(exc)) from exc
+
+
+app.include_router(exam_api.router)
+
+# Institutional portal: separate package, same FastAPI process and StateStore.
+portal_security.bootstrap_admin()
+app.include_router(portal_api.router)
+app.mount("/portal-static", StaticFiles(directory=config.PORTAL_STATIC_DIR), name="portal-static")
 
 
 @app.get("/healthz")

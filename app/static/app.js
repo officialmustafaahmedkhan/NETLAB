@@ -63,7 +63,10 @@
         examToken = event.data.token;
         sessionStorage.setItem("netlab-exam-token", examToken);
       }
-      if (typeof reloadTopology === "function") reloadTopology();
+      // Load the exam session (questions, timer, assigned topology) when the
+      // portal hands over the token; plain topology reload would skip it.
+      if (typeof loadExamState === "function") loadExamState();
+      else if (typeof reloadTopology === "function") reloadTopology();
       event.source?.postMessage({ type: "netlab:portal-context-ack" }, event.origin);
     } catch { /* a malformed message must never break the simulator */ }
   });

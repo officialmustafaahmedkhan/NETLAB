@@ -1,0 +1,110 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NETLAB Â· Secure Sign In</title>
+  <link rel="stylesheet" href="/portal-static/css/portal.css">
+</head>
+<body>
+  <div class="login-wrap">
+    <section class="login-brand">
+      <div>
+        <div class="brand" style="padding:0"><div class="brand-mark">NL</div><div><div class="brand-name">NETLAB</div><div class="brand-sub">Institutional Platform</div></div></div>
+        <h1 style="margin-top:58px">Network Simulation &amp; Examination Management.</h1>
+        <p>One secure environment for institutional administration, practical examination delivery, live network monitoring and evidence-backed assessment.</p>
+        <div class="login-features">
+          <div class="login-feature"><span data-icon="shield"></span><div><b>Role-based access</b><br>Backend-enforced ADMIN, FACULTY and STUDENT boundaries.</div></div>
+          <div class="login-feature"><span data-icon="network"></span><div><b>Live command center</b><br>Watch real topologies and CLI activity as students work.</div></div>
+          <div class="login-feature"><span data-icon="file"></span><div><b>Immutable evidence</b><br>Question-wise snapshots, command logs, PDFs and ZIP packages.</div></div>
+        </div>
+      </div>
+      <div class="muted" style="color:#7892b3;font-size:11px">NETLAB Â· Built on the existing network simulator</div>
+    </section>
+    <section class="login-panel">
+      <form class="login-card" id="loginForm">
+        <h2>Sign in to NETLAB</h2>
+        <div class="sub">Use your institutional account to continue.</div>
+        <div class="field"><label>Username</label><input id="username" autocomplete="username" required placeholder="e.g. admin"></div>
+        <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"></div>
+        <div id="msg" class="muted" style="min-height:20px;margin-bottom:10px"></div>
+        <button class="btn btn-primary" style="width:100%" type="submit">Sign in securely</button>
+        <div class="demo-note">First-run bootstrap: <span class="mono">admin</span> / <span class="mono">Admin@12345</span> (override with <span class="mono">NETLAB_ADMIN_USERNAME</span> / <span class="mono">NETLAB_ADMIN_PASSWORD</span>). You will be asked to change this password.</div>
+      </form>
+    </section>
+  </div>
+  <script src="/portal-static/js/icons.js"></script>
+  <script type="module">
+    import { api, modal, toast, esc } from '/portal-static/js/portal.js?v=qa2';
+    document.querySelectorAll('[data-icon]').forEach((el) => el.innerHTML = window.NETLAB_ICON(el.dataset.icon, 20));
+
+    const dest = (role) => role === 'ADMIN' ? '/portal/admin'
+      : role === 'FACULTY' ? '/portal/faculty' : '/portal/student';
+
+    // Do not use api() here: its 401 handler redirects to this same page and
+    // would create a reload loop for signed-out users.
+    try {
+      const res = await fetch('/portal/api/auth/me', { credentials: 'same-origin' });
+      if (res.ok) {
+        const current = await res.json();
+        if (!current.user?.mustChangePassword) {
+          location.href = dest(current.user.role);
+        }
+        // If password change is required, stay on login so the normal sign-in flow
+        // can collect the current password and complete the forced change.
+      }
+    } catch (_) { /* not signed in */ }
+
+    const form = document.getElementById('loginForm');
+    const msg = document.getElementById('msg');
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      msg.textContent = 'Authenticatingâ€¦';
+      try {
+        // Do not use api() here: it redirects on 401, which breaks invalid-credential
+      // handling and can reload this page before the error is shown.
+      const response = await fetch('/portal/api/auth/login', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: document.getElementById('username').value,
+          password: document.getElementById('password').value,
+        }),
+      });
+      const text = await response.text();
+      let res = null;
+      try { res = text ? JSON.parse(text) : null; } catch { res = { detail: text }; }
+      if (!response.ok) {
+        const detail = typeof res?.detail === 'string' ? res.detail : 'Sign-in failed';
+        throw new Error(detail);
+      }
+      if (res.mustChangePassword) {
+          modal('Set a new password', `
+            <p class="muted">Your account uses a bootstrap or temporary password. Choose a new password of at least 10 characters.</p>
+            <div class="field"><label>New password</label><input id="np" type="password" minlength="10"></div>`,
+          async (_wrap, close) => {
+            _wrap.querySelector('.card-head button').classList.add('hidden');
+            _wrap.addEventListener('click', (e) => { if (e.target === _wrap) e.stopImmediatePropagation(); }, true);
+            _wrap.querySelector('.card-body').insertAdjacentHTML('beforeend',
+              '<button class="btn btn-primary" id="savePw">Save and continue</button>');
+            _wrap.querySelector('#savePw').onclick = async () => {
+              try {
+                await api('/portal/api/auth/password', { method: 'POST',
+                  body: { currentPassword: document.getElementById('password').value, newPassword: _wrap.querySelector('#np').value } });
+                close(); location.href = dest(res.role);
+              } catch (err) { toast(err.message, true); }
+            };
+          });
+        } else {
+          location.href = dest(res.role);
+        }
+      } catch (err) {
+        msg.textContent = err.message;
+        msg.style.color = '#dc2626';
+      }
+    };
+  </script>
+</body>
+</html>
+

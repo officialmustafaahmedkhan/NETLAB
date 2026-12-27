@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NETLAB — Faculty Submission Viewer</title>
+  <link rel="icon" type="image/png" href="/static/assets/favicon.png" />
+  <link rel="stylesheet" href="/static/style.css?v=netlab21" />
+  <style>
+    body { background: #f4f7fb; color: #182338; font-family: "IBM Plex Sans", Segoe UI, Arial, sans-serif; margin: 0; }
+    .faculty-wrap { max-width: 1180px; margin: 0 auto; padding: 26px 20px 60px; }
+    .faculty-head { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+    .faculty-mark { width: 42px; height: 42px; border-radius: 10px; background: #0d1220; color: #2cd4bf; display: grid; place-items: center; font-weight: 700; }
+    .faculty-head h1 { margin: 0; font-size: 22px; }
+    .faculty-head p { margin: 2px 0 0; color: #63748f; font-size: 12px; }
+    .faculty-login, .faculty-card { background: #fff; border: 1px solid #dbe4ee; border-radius: 12px; padding: 18px; margin-bottom: 18px; box-shadow: 0 6px 20px -14px rgba(15,50,90,.35); }
+    .faculty-login .row { flex-wrap: wrap; gap: 10px; }
+    .faculty-login input { min-width: 210px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #e7edf4; vertical-align: top; }
+    th { color: #63748f; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 20px; background: #e8fbf5; color: #087a63; font-size: 10.5px; font-weight: 700; }
+    .badge.bad { background: #fdecec; color: #a83232; }
+    .faculty-detail { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(260px, .8fr); gap: 16px; }
+    .faculty-detail pre { max-height: 420px; overflow: auto; background: #0d1220; color: #dce8f6; padding: 14px; border-radius: 8px; font-size: 11px; }
+    .faculty-detail img { max-width: 100%; border: 1px solid #dbe4ee; border-radius: 8px; }
+    .faculty-msg { min-height: 18px; color: #63748f; font-size: 12px; }
+    .faculty-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    @media (max-width: 800px) { .faculty-detail { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="faculty-wrap">
+    <div class="faculty-head">
+      <div class="faculty-mark">NL</div>
+      <div><h1>NETLAB Faculty Submission Viewer</h1><p>Student-wise, question-wise immutable examination evidence</p></div>
+    </div>
+
+    <section class="faculty-login">
+      <div class="section-eyebrow">Open examination</div>
+      <div class="row">
+        <input id="facExamId" type="text" placeholder="Examination ID (e.g. EX-2026-01)" autocomplete="off" />
+        <input id="facKey" type="password" placeholder="Faculty key" autocomplete="off" />
+        <button id="facLoad" class="btn btn-primary" type="button">Load submissions</button>
+        <button id="facExportAll" class="btn" type="button">Download student ZIP</button>
+        <input id="facZipStudent" type="text" placeholder="Student ID for ZIP" autocomplete="off" />
+      </div>
+      <div id="facMsg" class="faculty-msg"></div>
+    </section>
+
+    <section class="faculty-card">
+      <table>
+        <thead><tr><th>Student</th><th>Question</th><th>Version</th><th>Submitted (UTC)</th><th>Hash</th><th>Actions</th></tr></thead>
+        <tbody id="facRows"><tr><td colspan="6" class="muted">No examination loaded.</td></tr></tbody>
+      </table>
+    </section>
+
+    <section id="facDetailCard" class="faculty-card hidden">
+      <div class="section-eyebrow" id="facDetailTitle">Evidence detail</div>
+      <div class="faculty-detail">
+        <div><div id="facCommands" class="faculty-detail"></div></div>
+        <div>
+          <img id="facShot" alt="Topology screenshot" />
+          <div id="facVerify" class="faculty-msg"></div>
+        </div>
+      </div>
+      <iframe id="facPdf" title="Question PDF" style="width:100%;height:620px;border:1px solid #dbe4ee;border-radius:8px" hidden></iframe>
+    </section>
+  </div>
+  <script src="/static/faculty.js?v=netlab21"></script>
+</body>
+</html>
