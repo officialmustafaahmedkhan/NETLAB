@@ -75,6 +75,23 @@ def student_summary(exam_id: str, student_id: str) -> dict[str, Any]:
     }
 
 
+def published_results(student_id: str) -> dict[str, dict[str, float]]:
+    """Marks per exam whose results are fully published, read in one pass."""
+    totals: dict[str, dict[str, float]] = {}
+    hidden = set()
+    for e in repo.all("evaluation"):
+        if str(e.get("studentId")) != student_id:
+            continue
+        exam_id = str(e.get("examId"))
+        if not e.get("published"):
+            hidden.add(exam_id)
+            continue
+        row = totals.setdefault(exam_id, {"marksAwarded": 0.0, "maximumMarks": 0})
+        row["marksAwarded"] += float(e.get("marksAwarded") or 0)
+        row["maximumMarks"] += int(e.get("maximumMarks") or 0)
+    return {k: v for k, v in totals.items() if k not in hidden}
+
+
 def summary(exam_id: str, student_id: str) -> dict[str, Any]:
     rows = [
         e for e in repo.all("evaluation")

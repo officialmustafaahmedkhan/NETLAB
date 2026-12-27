@@ -787,36 +787,60 @@ def faculty_analytics(exam_id: str, user=Depends(security.require_faculty)):
 
 
 # ---------------------------------------------------------------- student APIs
+def _my_sessions(user: dict[str, Any], by_id: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """The student's own sessions, updated with what the simulator recorded."""
+    return [exams.refresh_session(by_id[s["examId"]], s) if s.get("examId") in by_id else s
+            for s in repo.all("exam-session") if s.get("studentId") == user["userId"]]
+
+
+def _exam_cards(user: dict[str, Any], all_exams: list[dict[str, Any]],
+                sessions: list[dict[str, Any]], results: dict[str, Any]) -> list[dict[str, Any]]:
+    """Assigned exams with course, attempt status and the allowed actions."""
+    courses = {str(c.get("courseId")): c for c in repo.all("course")}
+    mine = {s["examId"]: s for s in sessions}
+    cards = []
+    for e in all_exams:
+        if e.get("status") not in {"published", "active", "completed"} \
+                or not exams.is_assigned(e, user):
+            continue
+        course = courses.get(str(e.get("courseId"))) or {}
+        cards.append({**exams.student_exam(e),
+                      "courseName": course.get("name", ""), "courseCode": course.get("code", ""),
+                      **exams.attempt_state(e, mine.get(e["examId"]), e["examId"] in results)})
+    return cards
+
+
 @router.get("/api/student/summary")
 def student_summary(user=Depends(security.require_student)):
     enrolled = [c for course_id in (user.get("courses") or [])
                 if (c := repo.get("course", str(course_id)))]
-    exams_rows = []
-    for e in repo.all("exam"):
-        if e.get("status") in {"published", "active", "completed"} and exams.is_assigned(e, user):
-            exams_rows.append(exams.student_exam(e))
-    results = grading.summary("all", str(user["userId"]))
+    all_exams = repo.all("exam")
+    sessions = _my_sessions(user, {e["examId"]: e for e in all_exams})
+    results = grading.published_results(str(user["userId"]))
+    exams_rows = _exam_cards(user, all_exams, sessions, results)
+    awarded = sum(r["marksAwarded"] for r in results.values())
+    maximum = sum(r["maximumMarks"] for r in results.values())
     return {
         "kpis": {
             "enrolledCourses": len(user.get("courses") or []),
-            "upcomingExaminations": len([e for e in exams_rows if e.get("status") == "published"]),
-            "completedExaminations": len([e for e in exams_rows if e.get("status") == "completed"]),
-            "averagePerformance": results["percentage"],
-            "pendingSubmissions": len([s for s in repo.all("exam-session")
-                                       if s.get("studentId") == user["userId"]
-                                       and s.get("status") == "active"]),
+            "upcomingExaminations": len([e for e in exams_rows if e["attemptStatus"] in {"upcoming", "available"}]),
+            "completedExaminations": len([e for e in exams_rows if e["attemptStatus"] in
+                                          {"submitted", "results_published"}]),
+            "averagePerformance": round(100 * awarded / maximum, 2) if maximum else 0,
+            "pendingSubmissions": len([s for s in sessions if s.get("status") == "active"]),
         },
         "courses": enrolled,
         "exams": exams_rows,
+        "serverTime": utc_now(),
     }
 
 
 @router.get("/api/student/exams")
 def student_exams(user=Depends(security.require_student)):
-    rows = [exams.student_exam(e) for e in repo.all("exam")
-            if e.get("status") in {"published", "active", "completed"}
-            and exams.is_assigned(e, user)]
-    return {"exams": rows}
+    all_exams = repo.all("exam")
+    sessions = _my_sessions(user, {e["examId"]: e for e in all_exams})
+    results = grading.published_results(str(user["userId"]))
+    return {"exams": _exam_cards(user, all_exams, sessions, results), "serverTime": utc_now()}
 
 
 @router.post("/api/student/exams/{exam_id}/start")
@@ -832,8 +856,8 @@ def start_exam(exam_id: str, request: Request, user=Depends(security.require_stu
         "session": {k: v for k, v in session.items() if k != "legacyToken"},
         "exam": exams.student_exam(exam, with_questions=True),
         "serverTime": utc_now(),
-        # Delivered only to the authenticated student; the simulator iframe
-        # receives it through postMessage, never through a URL query string.
+        # Delivered only to the authenticated student. The dashboard hands it to
+        # the simulator in the same browser tab, never through a URL.
         "simulator": {
             "token": session["legacyToken"],
             "workspaceId": session["workspaceId"],
@@ -883,8 +907,10 @@ def student_results(exam_id: str, user=Depends(security.require_student)):
 @router.get("/api/student/profile")
 def student_profile(user=Depends(security.require_student)):
     courses = [repo.get("course", str(c)) for c in user.get("courses", [])]
-    history = [{k: v for k, v in s.items() if k != "legacyToken"}
-               for s in repo.all("exam-session") if s.get("studentId") == user["userId"]]
+    titles = {e["examId"]: e for e in repo.all("exam")}
+    history = [{**{k: v for k, v in s.items() if k != "legacyToken"},
+                "examTitle": titles.get(s.get("examId"), {}).get("title", s.get("examId"))}
+               for s in _my_sessions(user, titles)]
     return {
         "user": public_user(user),
         "courses": [c for c in courses if c],

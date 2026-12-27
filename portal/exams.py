@@ -300,6 +300,55 @@ def close_expired_sessions(exam: dict[str, Any], limit: int = 5) -> int:
     return max(0, len(overdue) - limit)
 
 
+def refresh_session(exam: dict[str, Any], session: dict[str, Any]) -> dict[str, Any]:
+    """Bring the portal record in line with the evidence session.
+
+    The student submits inside the simulator, so the evidence session is the
+    authority on what has been handed in, even if the browser closed before it
+    could tell the portal.
+    """
+    if session.get("status") != "active" or close_if_expired(exam, session):
+        return session
+    try:
+        legacy = exam_api.repo.get_session(session.get("legacyToken"))
+    except ExamError:
+        return session
+    submitted = list(legacy.get("submittedQuestions") or [])
+    completed = legacy.get("status") == "completed"
+    if completed or submitted != list(session.get("submittedQuestions") or []):
+        session["submittedQuestions"] = submitted
+        if completed:
+            session["status"] = "submitted"
+        repo.put("exam-session", repo.composite(session["examId"], session["studentId"]), session)
+        if completed:
+            events.record_event("EXAM_SUBMITTED", exam_id=session["examId"],
+                                student_id=session["studentId"],
+                                payload={"reason": "final_submit"})
+    return session
+
+
+def attempt_state(exam: dict[str, Any], session: dict[str, Any] | None,
+                  results_published: bool = False) -> dict[str, Any]:
+    """What the student may do with this exam now. ``start_session`` enforces it."""
+    limit = max(1, int((exam.get("security") or {}).get("maxAttempts") or 1))
+    used = int((session or {}).get("attempt") or (1 if session else 0))
+    status = (session or {}).get("status")
+    opened = availability(exam) if exam.get("status") in {"published", "active"} else "closed"
+    can_resume = status == "active" and exam.get("status") in {"published", "active"}
+    can_start = status != "active" and opened == "open" and used < limit
+    if results_published:
+        state = "results_published"
+    elif status == "active":
+        state = "in_progress"
+    elif status in {"submitted", "expired"}:
+        state = status
+    else:
+        state = {"open": "available", "upcoming": "upcoming"}.get(opened, "expired")
+    return {"attemptStatus": state, "canStart": can_start, "canResume": can_resume,
+            "attemptsUsed": used, "maxAttempts": limit,
+            "sessionExpiresAt": session.get("expiresAt") if can_resume else None}
+
+
 def start_session(exam: dict[str, Any], user: dict[str, Any], ip: str = "") -> dict[str, Any]:
     student_id = str(user["userId"])
     if not _ip_allowed(exam, ip):
