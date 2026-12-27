@@ -52,14 +52,22 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else ""
 
 
+BOOTSTRAP_ADMIN_ID = "usr_bootstrap_admin"
+
+
 def bootstrap_admin() -> None:
-    """Create a first administrator only when the user store is empty."""
-    if repo.list_users():
+    """Create a first administrator only when no bootstrap admin exists.
+
+    Uses a deterministic user ID so concurrent serverless cold starts cannot
+    create duplicate ``admin`` accounts with conflicting passwords.
+    """
+    if repo.get("user", BOOTSTRAP_ADMIN_ID) or \
+            repo.find_user_by_username(config.BOOTSTRAP_ADMIN_USERNAME) or \
+            repo.list_users():
         return
-    from .store import new_id
 
     admin = {
-        "userId": new_id("usr_"),
+        "userId": BOOTSTRAP_ADMIN_ID,
         "username": config.BOOTSTRAP_ADMIN_USERNAME,
         "displayName": config.BOOTSTRAP_ADMIN_NAME,
         "email": "",
@@ -103,12 +111,14 @@ def issue_session(user: dict[str, Any], request: Request, response: Response) ->
     repo.save_auth_session(session)
     user["lastLoginAt"] = session["createdAt"]
     repo.save_user(user)
+    forwarded_proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    secure = config.PORTAL_SECURE_COOKIES or forwarded_proto == "https" or request.url.scheme == "https"
     response.set_cookie(
         config.PORTAL_COOKIE_NAME,
         token,
         httponly=True,
         samesite="lax",
-        secure=config.PORTAL_SECURE_COOKIES,
+        secure=secure,
         max_age=config.PORTAL_SESSION_TTL_SECONDS,
         path="/",
     )

@@ -1,4 +1,4 @@
-﻿import {
+import {
   api, me, requireRole, shell, activeSection, kpis, table, badge, section,
   barChart, toast, modal, confirmBox, $, $$, esc, fmt,
 } from './portal.js?v=qa2';
@@ -44,7 +44,7 @@ async function render() {
   document.getElementById('topTitle').textContent = titles[id][0];
   document.querySelector('.page-head h1').textContent = titles[id][0];
   document.querySelector('.page-head p').textContent = titles[id][1];
-  root.innerHTML = '<div class="muted">Loadingâ€¦</div>';
+  root.innerHTML = '<div class="muted">Loading…</div>';
   try {
     await ({
       overview: renderOverview, faculty: renderFaculty, students: renderStudents,
@@ -107,21 +107,31 @@ async function renderFaculty() {
 async function renderStudents() {
   const { users } = await api('/portal/api/admin/users?role=STUDENT');
   root.innerHTML = section('Student accounts', table(['Student ID', 'Name', 'Username', 'Batch', 'Courses', 'Status', 'Actions'],
-    users.map((u) => [esc(u.userId), esc(u.displayName), esc(u.username), esc(u.batch || 'â€”'),
+    users.map((u) => [esc(u.userId), esc(u.displayName), esc(u.username), esc(u.batch || '—'),
       esc((u.courses || []).length), badge(u.status, u.status === 'active' ? 'success' : 'danger'),
       `<button class="btn btn-sm" data-reset="${u.userId}">Reset</button>`])),
     `<div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" id="addStudent">+ Create Student</button>
      <button class="btn btn-sm" id="bulk">Bulk import</button></div>`);
   $('#addStudent').onclick = () => userForm('STUDENT', renderStudents);
   $('#bulk').onclick = () => {
-    modal('Bulk import students', `<p class="muted">Paste one JSON array of student objects: displayName, username, batch, courses.</p>
+    modal('Bulk import students', `<p class="muted">Paste one JSON array of student objects: displayName, username, batch, courses. Leave password blank to generate a temporary password for each student.</p>
       <div class="field"><textarea id="bulkJson" style="min-height:180px" placeholder='[{"displayName":"Alice","username":"alice","batch":"2026A","courses":[]}]'></textarea></div>
       <button class="btn btn-primary" id="doBulk">Import</button>`, (w, close) => {
       w.querySelector('#doBulk').onclick = async () => {
         try {
           const students = JSON.parse(w.querySelector('#bulkJson').value);
-          await api('/portal/api/admin/users/bulk-import', { method: 'POST', body: { students } });
-          close(); toast(`${students.length} students imported`); renderStudents();
+          const r = await api('/portal/api/admin/users/bulk-import', { method: 'POST', body: { students } });
+          close(); toast(`${(r.created || []).length} students imported`); renderStudents();
+          if (r.errors?.length) toast(`${r.errors.length} row(s) skipped: ${r.errors[0].detail}`, true);
+          const lines = (r.created || []).map((c) => `${c.user.username}\t${c.temporaryPassword}`);
+          modal('Student credentials', `<p class="muted">Share these usernames and temporary passwords with students. Each student will be asked to set a new password on first sign-in. This list will not be shown again.</p>
+            <div class="field"><textarea id="bulkCreds" class="mono" readonly style="min-height:180px">${esc(lines.join('\n'))}</textarea></div>
+            <button class="btn btn-primary" id="copyCreds">Copy credentials</button>`, (cw) => {
+            cw.querySelector('#copyCreds').onclick = async () => {
+              try { await navigator.clipboard.writeText(cw.querySelector('#bulkCreds').value); toast('Copied'); }
+              catch { cw.querySelector('#bulkCreds').select(); }
+            };
+          });
         } catch (err) { toast(err.message, true); }
       };
     });
@@ -156,7 +166,7 @@ function userForm(role, refresh) {
         const r = await api(`/portal/api/admin/users/${role === 'STUDENT' ? 'students' : 'faculty'}`,
           { method: 'POST', body });
         close(); toast('Account created');
-        modal('Credentials', `<p class="muted">${esc(r.user.userId)} Â· temporary password:</p>
+        modal('Credentials', `<p class="muted">${esc(r.user.userId)} · temporary password:</p>
           <div class="field"><input class="mono" readonly value="${esc(r.temporaryPassword)}"></div>`);
         refresh();
       } catch (err) { toast(err.message, true); }
@@ -201,7 +211,7 @@ function namedForm(kind) {
 async function renderExams() {
   const { exams: rows } = await api('/portal/api/admin/exams');
   root.innerHTML = section('All examinations', table(['Exam ID', 'Title', 'Course', 'Faculty', 'Status', 'Version'],
-    rows.map((e) => [esc(e.examId), esc(e.title), esc(e.courseId || 'â€”'), esc(e.facultyName || 'â€”'),
+    rows.map((e) => [esc(e.examId), esc(e.title), esc(e.courseId || '—'), esc(e.facultyName || '—'),
       badge(e.status, e.status === 'active' ? 'teal' : e.status === 'completed' ? 'success' : ''), esc(e.version)])));
 }
 
@@ -234,7 +244,7 @@ async function renderAudit() {
   const { audit } = await api('/portal/api/admin/audit?limit=500');
   root.innerHTML = section('Audit trail', table(['Timestamp', 'Actor', 'Role', 'Action', 'Target', 'IP'],
     audit.map((a) => [esc(a.timestamp), esc(a.actorId.slice(0, 14)), esc(a.actorRole),
-      esc(a.action), esc(a.target.slice(0, 30)), esc(a.ip || 'â€”')])));
+      esc(a.action), esc(a.target.slice(0, 30)), esc(a.ip || '—')])));
 }
 
 async function renderSettings() {

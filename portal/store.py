@@ -82,22 +82,66 @@ class PortalRepository:
             return out
 
     # ------------------------------------------------------------------ users
+    def _username_key(self, needle: str) -> str:
+        safe = "".join(ch if ch.isalnum() or ch in ("-", "_", ".") else "_" for ch in needle)
+        return f"netlab:portal:username:{safe}"
+
+    def _scan_users(self) -> list[dict[str, Any]]:
+        """Read user records directly by key, bypassing the shared index.
+
+        On serverless Redis the ``user-index`` read-modify-write can be clobbered
+        by concurrent cold starts or bulk imports. Scanning the keys themselves
+        recovers accounts that exist in Redis but dropped out of the index.
+        """
+        try:
+            keys = self.store.keys("netlab:portal:user:")
+        except Exception:  # pragma: no cover - store without key enumeration
+            return []
+        out = []
+        for key in keys:
+            value = self._get(key)
+            if isinstance(value, dict) and not value.get("deleted"):
+                out.append(value)
+        return out
+
     def find_user_by_username(self, username: str) -> dict[str, Any] | None:
         needle = username.strip().casefold()
-        for user in self.all("user"):
-            if str(user.get("username", "")).casefold() == needle:
+        if not needle:
+            return None
+        direct = self._get(self._username_key(needle))
+        if isinstance(direct, dict) and direct.get("userId"):
+            user = self.get("user", str(direct["userId"]))
+            if user and not user.get("deleted") and \
+                    str(user.get("username", "")).casefold() == needle:
                 return user
-        return None
+        matches = [u for u in self._scan_users()
+                   if str(u.get("username", "")).casefold() == needle]
+        if not matches:
+            matches = [u for u in self.all("user")
+                       if str(u.get("username", "")).casefold() == needle]
+        if not matches:
+            return None
+        # Deterministic tie-break: a duplicated bootstrap admin must resolve to
+        # the same record across instances so password changes are never lost.
+        matches.sort(key=lambda u: (str(u.get("userId")) != "usr_bootstrap_admin",
+                                    str(u.get("createdAt") or ""), str(u.get("userId"))))
+        user = matches[0]
+        self._set(self._username_key(needle), {"userId": str(user["userId"])})
+        return user
 
     def find_user_by_email(self, email: str) -> dict[str, Any] | None:
         needle = email.strip().casefold()
-        for user in self.all("user"):
+        for user in self._scan_users() or self.all("user"):
             if str(user.get("email", "")).casefold() == needle:
                 return user
         return None
 
     def save_user(self, user: dict[str, Any]) -> dict[str, Any]:
-        return self.put("user", str(user["userId"]), user)
+        saved = self.put("user", str(user["userId"]), user)
+        username = str(user.get("username") or "").strip().casefold()
+        if username:
+            self._set(self._username_key(username), {"userId": str(user["userId"])})
+        return saved
 
     def list_users(self, role: str | None = None) -> list[dict[str, Any]]:
         users = self.all("user")
