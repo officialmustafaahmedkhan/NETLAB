@@ -18,8 +18,8 @@ from typing import Any
 from ..workspace import Workspace
 from .render import decode_png_base64, encode_png_base64, render_topology_png
 from .report import build_consolidated_pdf, build_question_pdf
-from .store import (ExamError, ExamRepository, b64, sha256_bytes, sha256_json,
-                    utc_now)
+from .store import (ExamError, ExamRepository, b64, session_expired, sha256_bytes,
+                    sha256_json, utc_now)
 
 
 def _device_summary(devices: list[dict], positions: dict) -> list[dict]:
@@ -162,7 +162,7 @@ def record_command(repo: ExamRepository, w: Workspace, *, device_name: str,
     if session_token:
         try:
             session = repo.get_session(session_token)
-            if session.get("status") == "active":
+            if session.get("status") == "active" and not session_expired(session):
                 qid = session["questionIds"][session["currentIndex"]]
                 draft = repo.get_draft(session, qid)
                 seen = set(draft.get("seenRequestIds") or [])
@@ -353,7 +353,8 @@ def build_package(repo: ExamRepository, exam: dict, session: dict) -> tuple[byte
     return buf.getvalue(), consolidated, records
 
 
-def finalize_exam(repo: ExamRepository, exam: dict, session: dict, w: Workspace) -> dict:
+def finalize_exam(repo: ExamRepository, exam: dict, session: dict, w: Workspace,
+                  *, trigger: str = "final_submit") -> dict:
     """Finalize every remaining question, then package the whole exam."""
     remaining = [q for q in exam.get("questions", [])
                  if q.get("questionId") not in session.get("submittedQuestions", [])]
@@ -364,7 +365,7 @@ def finalize_exam(repo: ExamRepository, exam: dict, session: dict, w: Workspace)
             repo.get_draft(session, question["questionId"])
         except ExamError:
             continue
-        finalize_question(repo, exam, session, question, w, trigger="final_submit")
+        finalize_question(repo, exam, session, question, w, trigger=trigger)
     zip_bytes, _consolidated, records = build_package(repo, exam, session)
     session["status"] = "completed"
     session["completedAt"] = utc_now()

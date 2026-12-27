@@ -58,6 +58,23 @@ def evaluation(exam_id: str, student_id: str, question_id: str) -> dict[str, Any
     return repo.get("evaluation", _eval_id(exam_id, student_id, question_id))
 
 
+def student_summary(exam_id: str, student_id: str) -> dict[str, Any]:
+    """Results as the student may see them: published marks only."""
+    full = summary(exam_id, student_id)
+    rows = [{k: e.get(k) for k in ("examId", "questionId", "marksAwarded", "maximumMarks",
+                                   "comments", "gradedAt", "published")}
+            for e in full["evaluations"] if e.get("published")]
+    awarded = sum(float(e.get("marksAwarded") or 0) for e in rows)
+    maximum = sum(int(e.get("maximumMarks") or 0) for e in rows)
+    return {
+        "evaluations": rows,
+        "marksAwarded": awarded,
+        "maximumMarks": maximum,
+        "percentage": round(100 * awarded / maximum, 2) if maximum else 0,
+        "published": full["published"],
+    }
+
+
 def summary(exam_id: str, student_id: str) -> dict[str, Any]:
     rows = [
         e for e in repo.all("evaluation")

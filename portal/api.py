@@ -90,6 +90,8 @@ class ExamIn(BaseModel):
     examDate: str = ""
     startTime: str = ""
     endTime: str = ""
+    startsAt: str = ""
+    endsAt: str = ""
     durationMinutes: int = 60
     instructions: str = ""
     status: str = "draft"
@@ -191,8 +193,17 @@ def login(body: LoginIn, request: Request, response: Response):
         raise HTTPException(403, "account is inactive")
     if user and user.get("lockedUntil"):
         try:
-            if datetime.fromisoformat(user["lockedUntil"]) > datetime.now(timezone.utc):
-                raise HTTPException(423, "account temporarily locked")
+            remaining = datetime.fromisoformat(user["lockedUntil"]) - datetime.now(timezone.utc)
+            if remaining.total_seconds() > 0:
+                minutes = max(1, int(remaining.total_seconds() // 60) + 1)
+                raise HTTPException(
+                    423,
+                    f"account temporarily locked after 5 failed attempts; try again in {minutes} minute(s) "
+                    "or ask your administrator to reset your password",
+                )
+            user["lockedUntil"] = None
+            user["failedLogins"] = 0
+            repo.save_user(user)
         except ValueError:
             pass
     if not user or not security.verify_password(body.password, user.get("passwordHash", "")):
@@ -347,6 +358,22 @@ def list_users(role: str = "", actor=Depends(security.require_admin)):
     return {"users": [public_user(u) for u in repo.list_users(role or None)]}
 
 
+# Static path must be registered before "/{user_id}", which otherwise matches it.
+@router.post("/api/admin/users/bulk-import")
+def bulk_import(body: BulkStudentIn, actor=Depends(security.require_admin)):
+    created = []
+    errors = []
+    for index, row in enumerate(body.students[:1000]):
+        payload = UserIn(role="STUDENT", **{
+            k: v for k, v in row.items() if k in UserIn.model_fields and k != "role"
+        })
+        try:
+            created.append(_create_user(payload, "STUDENT", actor))
+        except HTTPException as exc:
+            errors.append({"row": index + 1, "username": payload.username, "detail": exc.detail})
+    return {"created": created, "errors": errors}
+
+
 @router.post("/api/admin/users/{user_id}")
 def update_user(user_id: str, body: UserUpdateIn, actor=Depends(security.require_admin)):
     user = repo.get("user", user_id)
@@ -368,20 +395,11 @@ def admin_reset_password(user_id: str, actor=Depends(security.require_admin)):
     temporary = secrets.token_urlsafe(10)
     user["passwordHash"] = security.hash_password(temporary)
     user["mustChangePassword"] = True
+    user["failedLogins"] = 0
+    user["lockedUntil"] = None
     repo.save_user(user)
     repo.audit(actor["userId"], actor["role"], "PASSWORD_RESET_BY_ADMIN", user_id)
     return {"temporaryPassword": temporary}
-
-
-@router.post("/api/admin/users/bulk-import")
-def bulk_import(body: BulkStudentIn, actor=Depends(security.require_admin)):
-    created = []
-    for row in body.students[:1000]:
-        payload = UserIn(role="STUDENT", **{
-            k: v for k, v in row.items() if k in UserIn.model_fields
-        })
-        created.append(_create_user(payload, "STUDENT", actor))
-    return {"created": created}
 
 
 @router.post("/api/admin/departments")
@@ -566,7 +584,7 @@ def exam_sessions(exam_id: str, user=Depends(security.require_faculty)):
     out = []
     for session in rows:
         out.append({
-            **session,
+            **{k: v for k, v in session.items() if k != "legacyToken"},
             "legacyTokenPresent": bool(session.get("legacyToken")),
             "alertCount": len(alerts.list_alerts(exam_id, session["studentId"])),
         })
@@ -645,11 +663,13 @@ def monitor_student(exam_id: str, student_id: str, user=Depends(security.require
 @router.get("/api/faculty/exams/{exam_id}/submissions")
 def faculty_submissions(exam_id: str, user=Depends(security.require_faculty)):
     exam = _faculty_exam(exam_id, user)
+    pending = exams.close_expired_sessions(exam)
     rows = exam_api.repo.all_submissions(exam_id)
     return {
         "submissions": [{k: v for k, v in r.items()
                          if k not in ("pdfBase64", "snapshots", "commandHistories")}
                         for r in rows],
+        "pendingFinalization": pending,
         "facultyKey": exam.get("legacyFacultyKey", "") if user.get("role") == "ADMIN" else None,
     }
 
@@ -773,8 +793,8 @@ def student_summary(user=Depends(security.require_student)):
                 if (c := repo.get("course", str(course_id)))]
     exams_rows = []
     for e in repo.all("exam"):
-        if e.get("status") in {"published", "active", "completed"}:
-            exams_rows.append(exams.public_exam(e))
+        if e.get("status") in {"published", "active", "completed"} and exams.is_assigned(e, user):
+            exams_rows.append(exams.student_exam(e))
     results = grading.summary("all", str(user["userId"]))
     return {
         "kpis": {
@@ -793,8 +813,9 @@ def student_summary(user=Depends(security.require_student)):
 
 @router.get("/api/student/exams")
 def student_exams(user=Depends(security.require_student)):
-    rows = [exams.public_exam(e) for e in repo.all("exam")
-            if e.get("status") in {"published", "active", "completed"}]
+    rows = [exams.student_exam(e) for e in repo.all("exam")
+            if e.get("status") in {"published", "active", "completed"}
+            and exams.is_assigned(e, user)]
     return {"exams": rows}
 
 
@@ -809,7 +830,8 @@ def start_exam(exam_id: str, request: Request, user=Depends(security.require_stu
         raise HTTPException(403, str(exc)) from exc
     return {
         "session": {k: v for k, v in session.items() if k != "legacyToken"},
-        "exam": exams.public_exam(exam),
+        "exam": exams.student_exam(exam, with_questions=True),
+        "serverTime": utc_now(),
         # Delivered only to the authenticated student; the simulator iframe
         # receives it through postMessage, never through a URL query string.
         "simulator": {
@@ -855,13 +877,14 @@ def student_event(exam_id: str, body: EventIn, user=Depends(security.require_stu
 @router.get("/api/student/exams/{exam_id}/results")
 def student_results(exam_id: str, user=Depends(security.require_student)):
     security.assert_student_scope(user, str(user["userId"]))
-    return grading.summary(exam_id, str(user["userId"]))
+    return grading.student_summary(exam_id, str(user["userId"]))
 
 
 @router.get("/api/student/profile")
 def student_profile(user=Depends(security.require_student)):
     courses = [repo.get("course", str(c)) for c in user.get("courses", [])]
-    history = [s for s in repo.all("exam-session") if s.get("studentId") == user["userId"]]
+    history = [{k: v for k, v in s.items() if k != "legacyToken"}
+               for s in repo.all("exam-session") if s.get("studentId") == user["userId"]]
     return {
         "user": public_user(user),
         "courses": [c for c in courses if c],

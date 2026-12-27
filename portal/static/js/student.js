@@ -1,4 +1,4 @@
-﻿import {
+import {
   api, me, requireRole, shell, activeSection, kpis, table, badge, section,
   toast, modal, confirmBox, $, $$, esc, fmt,
 } from './portal.js?v=qa2';
@@ -40,7 +40,7 @@ async function render() {
   document.querySelector('.page-head h1').textContent = titles[id][0];
   document.querySelector('.page-head p').textContent = titles[id][1];
   clearInterval(timer); clearInterval(evidenceTimer);
-  root.innerHTML = '<div class="muted">Loadingâ€¦</div>';
+  root.innerHTML = '<div class="muted">Loading…</div>';
   try {
     await ({ overview: renderOverview, courses: renderCourses, upcoming: renderUpcoming,
       active: renderActive, history: renderHistory, results: renderResults,
@@ -59,7 +59,7 @@ async function renderOverview() {
   ]) + section('Examinations', table(['Title', 'Course', 'Date', 'Duration', 'Status', 'Action'],
     d.exams.map((e) => [esc(e.title), esc(e.courseId), fmt.date(e.examDate), `${e.durationMinutes}m`,
       badge(e.status, e.status === 'active' ? 'teal' : ''),
-      `<button class="btn btn-sm btn-primary" data-open="${esc(e.examId)}" ${e.status !== 'published' && e.status !== 'active' ? 'disabled' : ''}>Open</button>`]),
+      `<button class="btn btn-sm btn-primary" data-open="${esc(e.examId)}" ${canOpen(e) ? '' : 'disabled'}>${openLabel(e, 'Open')}</button>`]),
     'No examinations have been published to you yet.'));
   $$('[data-open]').forEach((b) => b.onclick = () => {
     if (b.disabled) return;
@@ -74,6 +74,15 @@ async function renderCourses() {
     'No course enrollment is recorded for your account.'));
 }
 
+// The server decides; this only keeps the button honest.
+function canOpen(e) {
+  return (e.status === 'published' || e.status === 'active') && e.availability === 'open';
+}
+
+function openLabel(e, label) {
+  return { upcoming: 'Not started yet', closed: 'Closed' }[e.availability] || label;
+}
+
 function queryExam() {
   const raw = location.hash.split('?')[1] || '';
   return new URLSearchParams(raw).get('exam') || '';
@@ -84,9 +93,9 @@ async function renderUpcoming() {
   root.innerHTML = `<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))">${rows.map((e) => `
     <div class="card"><div class="card-head"><h3>${esc(e.title)}</h3>${badge(e.status, e.status === 'active' ? 'teal' : 'info')}</div>
       <div class="card-body"><p class="muted">${esc(e.description || 'Practical network examination')}</p>
-        <p><b>${esc(e.courseId)}</b> Â· ${fmt.date(e.examDate)}</p>
-        <p class="muted">${e.durationMinutes} min Â· ${e.totalMarks} marks Â· ${(e.questions || []).length} questions</p>
-        <button class="btn btn-primary btn-sm" data-start="${esc(e.examId)}" ${e.status !== 'published' && e.status !== 'active' ? 'disabled' : ''}>Start Examination</button>
+        <p><b>${esc(e.courseId)}</b> · ${fmt.date(e.examDate)}</p>
+        <p class="muted">${e.durationMinutes} min · ${e.totalMarks} marks · ${e.questionCount || 0} questions</p>
+        <button class="btn btn-primary btn-sm" data-start="${esc(e.examId)}" ${canOpen(e) ? '' : 'disabled'}>${openLabel(e, 'Start Examination')}</button>
       </div></div>`).join('') || '<div class="card"><div class="empty">No examinations assigned.</div></div>'}</div>`;
   $$('[data-start]').forEach((b) => b.onclick = () => {
     if (b.disabled) return;
@@ -98,7 +107,7 @@ async function renderActive() {
   const examId = queryExam();
   if (!examId) {
     const { exams: rows } = await api('/portal/api/student/exams');
-    const open = rows.find((e) => e.status === 'published' || e.status === 'active');
+    const open = rows.find(canOpen);
     if (!open) { root.innerHTML = section('Active examination', '<div class="empty">No examination is currently open.</div>'); return; }
     location.href = `/portal/student#active?exam=${encodeURIComponent(open.examId)}`;
     return;
@@ -126,30 +135,43 @@ async function renderActive() {
         <button class="btn btn-sm btn-teal" id="evFinal">Final Submit</button>
       </div></div>
     <section class="card ws-pane evidence-pane"><div class="card-head"><h2>Evidence</h2><span id="autoState" class="badge success">Autosave on</span></div>
-      <div class="card-body" id="evidenceBody">Loading evidenceâ€¦</div></section>
+      <div class="card-body" id="evidenceBody">Loading evidence…</div></section>
   </div>`;
   const frame = $('#simFrame');
   frame.onload = () => frame.contentWindow.postMessage({
     type: 'netlab:portal-context', token, workspaceId,
   }, location.origin);
-  startCountdown(activeSession.expiresAt);
+  startCountdown(activeSession.expiresAt, started.serverTime, () => submitExpired(token, examId));
   await refreshEvidence(token);
   evidenceTimer = setInterval(() => refreshEvidence(token), 15000);
   wireEvidenceButtons(token, examId);
   wireTelemetry(examId, question?.questionId || '');
 }
 
-function startCountdown(expiresAt) {
+async function submitExpired(token, examId) {
+  toast('Time is over. Submitting your work…');
+  try {
+    await legacy('/session/final', token, { method: 'POST', body: { trigger: 'time_expired' } });
+    await api(`/portal/api/student/exams/${examId}/events`, { method: 'POST', body: {
+      examId, eventType: 'EXAM_SUBMITTED', payload: { reason: 'time_expired' } } });
+    toast('Examination submitted');
+  } catch (err) { toast(err.message, true); }
+  location.hash = 'history';
+}
+
+function startCountdown(expiresAt, serverTime, onEnd) {
+  // Count on the server's clock: a wrong computer clock must not end the exam early.
+  const skew = serverTime ? new Date(serverTime) - Date.now() : 0;
   const tick = () => {
     const end = new Date(expiresAt);
-    const left = Math.max(0, Math.floor((end - Date.now()) / 1000));
+    const left = Math.max(0, Math.ceil((end - Date.now() - skew) / 1000));
     const el = $('#countdown');
     if (!el) { clearInterval(timer); return; }
     el.textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
     el.style.color = left < 300 ? '#dc2626' : '';
-    if (!left) clearInterval(timer);
+    if (!left) { clearInterval(timer); onEnd?.(); }
   };
-  tick(); timer = setInterval(tick, 1000);
+  timer = setInterval(tick, 1000); tick();
 }
 
 async function legacy(path, token, options = {}) {
@@ -173,7 +195,7 @@ async function refreshEvidence(token) {
     const body = $('#evidenceBody');
     if (!body) return;
     body.innerHTML = `<p><b>${esc(data.questionId || 'Completed')}</b></p>
-      <p class="muted">Snapshots: ${data.snapshotCount || 0} Â· Commands: ${commands}</p>
+      <p class="muted">Snapshots: ${data.snapshotCount || 0} · Commands: ${commands}</p>
       <p class="muted">Last saved: ${fmt.time(data.savedAt)}</p>
       <h3 style="margin-top:14px">Device histories</h3>
       ${Object.entries(hist).map(([name, h]) => `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
@@ -285,7 +307,7 @@ async function renderProfile() {
     <div class="row"><div class="field"><label>Student name</label><input readonly value="${esc(d.user.displayName)}"></div>
       <div class="field"><label>Student ID</label><input readonly class="mono" value="${esc(d.user.userId)}"></div></div>
     <div class="row"><div class="field"><label>Department</label><input readonly value="${esc((d.user.departments || []).join(', '))}"></div>
-      <div class="field"><label>Batch</label><input readonly value="${esc(d.user.batch || 'â€”')}"></div></div>
+      <div class="field"><label>Batch</label><input readonly value="${esc(d.user.batch || '—')}"></div></div>
     <div class="field"><label>Enrolled courses</label><input readonly value="${esc(d.courses.map((c) => c.name || c.courseId).join(', '))}"></div>
     <p class="muted">Students can access only their own profile, examinations, sessions, results and submissions.</p>`);
 }
