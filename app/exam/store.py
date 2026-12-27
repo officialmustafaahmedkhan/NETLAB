@@ -31,6 +31,20 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def session_expired(session: dict[str, Any]) -> bool:
+    """True once a time-limited examination session has passed its deadline.
+
+    Sessions without ``expiresAt`` (open labs) have no deadline.
+    """
+    value = session.get("expiresAt")
+    if not value:
+        return False
+    try:
+        return datetime.fromisoformat(str(value)) <= datetime.now(timezone.utc)
+    except (TypeError, ValueError):
+        return True
+
+
 def canonical_json(value: Any) -> str:
     return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
 

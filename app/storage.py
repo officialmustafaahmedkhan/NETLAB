@@ -194,3 +194,27 @@ class StateStore:
         p = self._file_path(key)
         if p.exists():
             p.unlink()
+
+    def keys(self, prefix: str) -> list[str]:
+        """Return stored keys starting with ``prefix`` (used for index recovery)."""
+        if self.remote:
+            def _do() -> list[str]:
+                out: list[str] = []
+                cursor = "0"
+                for _ in range(64):
+                    payload = self._request(
+                        "GET", f"scan/{cursor}/match/{prefix}*/count/1000"
+                    )
+                    result = payload.get("result") or [cursor, []]
+                    cursor, batch = str(result[0]), list(result[1])
+                    out.extend(batch)
+                    if cursor == "0":
+                        break
+                return out
+            return self._retry(_do)
+        if self.tcp:
+            def _do() -> list[str]:
+                return list(self._redis_client().scan_iter(match=prefix + "*"))
+            return self._retry(_do)
+        safe = "".join(ch if ch.isalnum() or ch in ("-", "_", ".") else "_" for ch in prefix)
+        return [p.stem for p in self.file_root.glob(safe + "*.json")]

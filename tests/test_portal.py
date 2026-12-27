@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import importlib
 import sys
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -97,6 +98,10 @@ def seed(portal):
     }
 
 
+def at(**delta):
+    return (datetime.now(timezone.utc) + timedelta(**delta)).isoformat(timespec="seconds")
+
+
 def exam_payload(ids, exam_id="EX-PORTAL", status="draft", security=None):
     return {
         "examId": exam_id,
@@ -105,7 +110,9 @@ def exam_payload(ids, exam_id="EX-PORTAL", status="draft", security=None):
         "subject": "Network Routing",
         "description": "Configure and verify connectivity.",
         "totalMarks": 100,
-        "examDate": "2026-12-20",
+        "examDate": datetime.now(timezone.utc).date().isoformat(),
+        "startsAt": at(hours=-1),
+        "endsAt": at(hours=3),
         "startTime": "09:00",
         "endTime": "10:00",
         "durationMinutes": 60,
@@ -417,3 +424,81 @@ def test_submission_events_update_monitor_progress(portal):
     session = faculty.get("/portal/api/faculty/exams/EX-PORTAL/sessions").json()["sessions"][0]
     assert session["status"] == "submitted"
     assert set(session["submittedQuestions"]) == {"Q1", "Q2"}
+
+
+def test_student_login_survives_lost_user_index(portal):
+    """A clobbered serverless user index must not break student sign-in."""
+    ids = seed(portal)
+    student = TestClient(portal.main.app)
+    assert login(student, "student1", "Student@12345")["role"] == "STUDENT"
+
+    # Simulate a concurrent Redis index overwrite that drops the student ID.
+    portal.portal_repo.store.set("netlab:portal:user-index", {"ids": ["usr_bootstrap_admin"]})
+    fresh = TestClient(portal.main.app)
+    assert login(fresh, "student1", "Student@12345")["role"] == "STUDENT"
+
+    # Also recover pre-upgrade accounts that lack a username lookup key.
+    user = portal.portal_repo.get("user", ids["studentId"])
+    portal.portal_repo.store.set(portal.portal_repo._username_key("student1"), {"deleted": True})
+    recovered = TestClient(portal.main.app)
+    assert login(recovered, "student1", "Student@12345")["role"] == "STUDENT"
+    assert user["username"] == "student1"
+
+
+def test_password_reset_unlocks_student(portal):
+    seed(portal)
+    student = TestClient(portal.main.app)
+    for _ in range(5):
+        bad = student.post("/portal/api/auth/login", json={
+            "username": "student1", "password": "WrongPassword",
+        })
+        assert bad.status_code == 401
+    locked = student.post("/portal/api/auth/login", json={
+        "username": "student1", "password": "Student@12345",
+    })
+    assert locked.status_code == 423
+    assert "minute(s)" in locked.json()["detail"]
+
+    admin = TestClient(portal.main.app)
+    login(admin, "admin", "Admin@67890")
+    user = portal.portal_repo.find_user_by_username("student1")
+    reset = admin.post(f"/portal/api/admin/users/{user['userId']}/password-reset")
+    assert reset.status_code == 200
+    temp = reset.json()["temporaryPassword"]
+
+    unlocked = TestClient(portal.main.app)
+    result = login(unlocked, "student1", temp)
+    assert result["mustChangePassword"] is True
+    changed = unlocked.post("/portal/api/auth/password", json={
+        "currentPassword": temp, "newPassword": "Student@67890",
+    })
+    assert changed.status_code == 200
+    assert unlocked.get("/portal/student").status_code == 200
+
+
+def test_bulk_import_returns_usable_credentials(portal):
+    seed(portal)
+    admin = TestClient(portal.main.app)
+    login(admin, "admin", "Admin@67890")
+    response = admin.post("/portal/api/admin/users/bulk-import", json={"students": [
+        {"username": "bulk_alice", "displayName": "Bulk Alice", "batch": "2026B", "role": "STUDENT"},
+        {"username": "bulk_bob", "displayName": "Bulk Bob", "batch": "2026B"},
+        {"username": "bulk_bob", "displayName": "Duplicate Bob", "batch": "2026B"},
+    ]})
+    assert response.status_code == 200, response.text
+    created = response.json()["created"]
+    assert len(created) == 2
+    assert len(response.json()["errors"]) == 1
+    student = TestClient(portal.main.app)
+    for row in created:
+        result = login(student, row["user"]["username"], row["temporaryPassword"])
+        assert result["mustChangePassword"] is True
+
+
+def test_bootstrap_admin_is_deterministic(portal):
+    portal_security = sys.modules["portal.security"]
+    portal_security.bootstrap_admin()
+    admins = [u for u in portal.portal_repo.list_users()
+              if u["username"] == "admin" and u.get("role") == "ADMIN"]
+    assert len(admins) == 1
+    assert admins[0]["userId"] == portal_security.BOOTSTRAP_ADMIN_ID

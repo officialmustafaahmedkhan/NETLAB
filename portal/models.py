@@ -126,6 +126,8 @@ class ExamRecord(TypedDict, total=False):
     examDate: str
     startTime: str
     endTime: str
+    startsAt: str
+    endsAt: str
     durationMinutes: int
     instructions: str
     facultyId: str

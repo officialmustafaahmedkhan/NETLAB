@@ -10,6 +10,7 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
 
 from .engine import automation, dissect, labs, pcap, templates, tutor, wan, wireless
 from .engine import cables as cable_engine
@@ -22,6 +23,7 @@ from .exam.store import ExamError
 from .storage import StorageUnavailable
 from .workspace import WorkspaceStore
 from portal import api as portal_api
+from portal import guard as portal_guard
 from portal import security as portal_security
 from shared import config
 
@@ -62,6 +64,12 @@ async def storage_unavailable_handler(request: Request, exc: StorageUnavailable)
 
 @app.middleware("http")
 async def persist_workspace_state(request, call_next):
+    try:
+        denied = await run_in_threadpool(portal_guard.check, request)
+    except StorageUnavailable as exc:
+        return await storage_unavailable_handler(request, exc)
+    if denied:
+        return JSONResponse(status_code=denied[0], content={"detail": denied[1]})
     response = await call_next(request)
     # Persist after mutating requests so serverless instances/cold starts can restore state.
     if request.method in ("GET", "HEAD", "OPTIONS"):

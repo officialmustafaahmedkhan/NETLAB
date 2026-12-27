@@ -1,9 +1,9 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NETLAB Â· Secure Sign In</title>
+  <title>NETLAB · Secure Sign In</title>
   <link rel="stylesheet" href="/portal-static/css/portal.css">
 </head>
 <body>
@@ -19,17 +19,17 @@
           <div class="login-feature"><span data-icon="file"></span><div><b>Immutable evidence</b><br>Question-wise snapshots, command logs, PDFs and ZIP packages.</div></div>
         </div>
       </div>
-      <div class="muted" style="color:#7892b3;font-size:11px">NETLAB Â· Built on the existing network simulator</div>
+      <div class="muted" style="color:#7892b3;font-size:11px">NETLAB · Built on the existing network simulator</div>
     </section>
     <section class="login-panel">
       <form class="login-card" id="loginForm">
         <h2>Sign in to NETLAB</h2>
         <div class="sub">Use your institutional account to continue.</div>
         <div class="field"><label>Username</label><input id="username" autocomplete="username" required placeholder="e.g. admin"></div>
-        <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"></div>
+        <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required placeholder="••••••••••"></div>
         <div id="msg" class="muted" style="min-height:20px;margin-bottom:10px"></div>
         <button class="btn btn-primary" style="width:100%" type="submit">Sign in securely</button>
-        <div class="demo-note">First-run bootstrap: <span class="mono">admin</span> / <span class="mono">Admin@12345</span> (override with <span class="mono">NETLAB_ADMIN_USERNAME</span> / <span class="mono">NETLAB_ADMIN_PASSWORD</span>). You will be asked to change this password.</div>
+        <div class="demo-note muted">Use the username and password issued by your institution. Accounts created with a temporary password will prompt you to set a new password on first sign-in.</div>
       </form>
     </section>
   </div>
@@ -59,7 +59,7 @@
     const msg = document.getElementById('msg');
     form.onsubmit = async (e) => {
       e.preventDefault();
-      msg.textContent = 'Authenticatingâ€¦';
+      msg.textContent = 'Authenticating…';
       try {
         // Do not use api() here: it redirects on 401, which breaks invalid-credential
       // handling and can reload this page before the error is shown.

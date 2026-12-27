@@ -30,7 +30,8 @@ export async function me() {
 }
 
 export function requireRole(user, role) {
-  if (!user || (role && user.role !== role && !(role === "FACULTY" && user.role === "ADMIN"))) {
+  if (!user || user.mustChangePassword ||
+      (role && user.role !== role && !(role === "FACULTY" && user.role === "ADMIN"))) {
     location.href = "/portal/login";
     throw new Error("Access denied");
   }

@@ -18,7 +18,7 @@ from .evidence import (build_package, capture_snapshot, finalize_exam,
                        verify_submission)
 from .render import decode_png_base64
 from .report import build_question_pdf
-from .store import ExamError, ExamRepository, b64
+from .store import ExamError, ExamRepository, b64, session_expired
 
 router = APIRouter(prefix="/api/exam", tags=["examination"])
 repo = ExamRepository()
@@ -76,6 +76,16 @@ def _session(token: str | None) -> dict:
         raise _err(exc) from exc
 
 
+def _writable_session(token: str | None) -> dict:
+    """Session for work that is only allowed while the examination is running."""
+    session = _session(token)
+    if session.get("status") == "completed":
+        raise HTTPException(409, "examination has already been completed")
+    if session_expired(session):
+        raise HTTPException(403, "examination time is over")
+    return session
+
+
 def _exam(exam_id: str) -> dict:
     exam = repo.get_exam(exam_id)
     if exam is None:
@@ -113,6 +123,7 @@ def _session_view(session: dict, exam: dict) -> dict:
         "lastSaveAt": session.get("lastSaveAt"),
         "lastSnapshotAt": session.get("lastSnapshotAt"),
         "completedAt": session.get("completedAt"),
+        "expiresAt": session.get("expiresAt"),
     }
 
 
@@ -297,7 +308,7 @@ def question_topology(question_id: str,
 
 @router.post("/session/save")
 def save(body: EvidenceIn, x_netlab_exam_token: str | None = Header(default=None)):
-    session = _session(x_netlab_exam_token)
+    session = _writable_session(x_netlab_exam_token)
     try:
         snapshot = capture_snapshot(repo, session, _workspace(session),
                                     trigger=body.trigger or "save",
@@ -312,7 +323,7 @@ def save(body: EvidenceIn, x_netlab_exam_token: str | None = Header(default=None
 
 @router.post("/session/snapshot")
 def snapshot(body: EvidenceIn, x_netlab_exam_token: str | None = Header(default=None)):
-    session = _session(x_netlab_exam_token)
+    session = _writable_session(x_netlab_exam_token)
     try:
         snap = capture_snapshot(repo, session, _workspace(session),
                                 trigger=body.trigger or "periodic",
@@ -330,7 +341,7 @@ def log_command(body: CommandIn, x_netlab_exam_token: str | None = Header(defaul
     The primary path logs inside ``/api/cli``; this endpoint lets an offline
     queue replay evidence without re-running the command.
     """
-    session = _session(x_netlab_exam_token)
+    session = _writable_session(x_netlab_exam_token)
     w = _workspace(session)
     entry = record_command(repo, w, device_name=body.device, command=body.command,
                            output=body.output, prompt=body.prompt,
@@ -341,7 +352,7 @@ def log_command(body: CommandIn, x_netlab_exam_token: str | None = Header(defaul
 
 @router.post("/session/preview-pdf")
 def preview_pdf(body: EvidenceIn, x_netlab_exam_token: str | None = Header(default=None)):
-    session = _session(x_netlab_exam_token)
+    session = _writable_session(x_netlab_exam_token)
     exam = _exam(session["examId"])
     try:
         capture_snapshot(repo, session, _workspace(session),
@@ -358,7 +369,7 @@ def preview_pdf(body: EvidenceIn, x_netlab_exam_token: str | None = Header(defau
 
 @router.post("/session/submit")
 def submit(body: SubmitIn, x_netlab_exam_token: str | None = Header(default=None)):
-    session = _session(x_netlab_exam_token)
+    session = _writable_session(x_netlab_exam_token)
     exam = _exam(session["examId"])
     try:
         question = repo.current_question(session)
@@ -387,8 +398,11 @@ def final(body: EvidenceIn, x_netlab_exam_token: str | None = Header(default=Non
     exam = _exam(session["examId"])
     if session.get("status") == "completed":
         raise HTTPException(409, "examination has already been completed")
+    # Still allowed after the deadline: the workspace is locked by then, so this
+    # only packages work that was done in time.
+    trigger = "time_expired" if session_expired(session) else "final_submit"
     try:
-        result = finalize_exam(repo, exam, session, _workspace(session))
+        result = finalize_exam(repo, exam, session, _workspace(session), trigger=trigger)
     except ExamError as exc:
         raise _err(exc) from exc
     return result
